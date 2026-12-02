@@ -43,6 +43,15 @@ html[data-theme="dark"]{
   --blue:#5ea8d8; --blue-soft:#173144; --violet:#a593dd; --violet-soft:#2a2342;
   --gray:#93a69d; --gray-soft:#223129; --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
 }
+/* Arabic (RTL) layout */
+html[dir="rtl"] body{direction:rtl}
+html[dir="rtl"] .sidebar{border-right:none;border-left:1px solid var(--line)}
+html[dir="rtl"] .topbar h1,html[dir="rtl"] .panel h2{text-align:right}
+html[dir="rtl"] .clock{text-align:left}
+html[dir="rtl"] th{text-align:right}
+html[dir="rtl"] .navbtn,html[dir="rtl"] .profile-card{text-align:right}
+html[dir="rtl"] .role-banner .role-title .pill{margin-left:0;margin-right:.35rem}
+html[dir="rtl"] .pin-box input{letter-spacing:.15em}
 .theme-toggle{white-space:nowrap}
 .copyright{text-align:center;color:var(--ink3);font-size:.8rem;font-weight:600;padding:1.4rem .5rem .4rem}
 *{box-sizing:border-box}
@@ -210,6 +219,469 @@ function themeToggleHtml(){ return '<button class="theme-toggle" type="button" o
 function toggleTheme(){ applyTheme(currentTheme()==="dark" ? "light" : "dark"); render(); }
 function copyrightHtml(){ return '<div class="copyright">\u00A9 Quality Managers Moustafa Muhamed - Youssef Alkashir</div>'; }
 applyTheme(currentTheme());
+/* ============================== LANGUAGE (English / Arabic) ============================== */
+var LANG_KEY = "crm-lang";
+var I18N = {
+  /* Navigation + view titles */
+  "Overview": "نظرة عامة",
+  "Live Floor": "الحالة المباشرة",
+  "Agents & Accounts": "الوكلاء والحسابات",
+  "Attendance": "الحضور",
+  "Breaks & Prayer": "الاستراحات والصلاة",
+  "Call Records": "سجل المكالمات",
+  "Dispositions": "نتائج المكالمات",
+  "Reports": "التقارير",
+  "Rankings": "الترتيب",
+  "Activity Log": "سجل النشاط",
+  "My Dashboard": "لوحتي",
+  "Log a Call": "تسجيل مكالمة",
+  "My Calls": "مكالماتي",
+  "My Shifts": "مناوباتي",
+  "My Performance": "أدائي",
+  "Dashboard": "لوحة التحكم",
+  /* View subtitles */
+  "Team performance at a glance, with live alerts.": "أداء الفريق في لمحة، مع التنبيهات المباشرة.",
+  "Every agent's live status, shift timer and break timer.": "الحالة المباشرة لكل وكيل، ومؤقت المناوبة والاستراحة.",
+  "Create, edit, activate, deactivate and delete accounts.": "إنشاء الحسابات وتعديلها وتفعيلها وإيقافها وحذفها.",
+  "Shift start and end times, late arrivals and early departures.": "أوقات بدء المناوبات وانتهائها، والتأخير والمغادرة المبكرة.",
+  "Approve, pause, resume and end breaks and prayer time.": "الموافقة على الاستراحات والصلاة وإيقافها واستئنافها وإنهائها.",
+  "Every logged call across the team.": "كل المكالمات المسجلة في الفريق.",
+  "Configure the disposition list agents pick from.": "تجهيز قائمة نتائج المكالمات التي يختار منها الوكلاء.",
+  "Daily, weekly and monthly performance reports with export.": "تقارير الأداء اليومية والأسبوعية والشهرية مع التصدير.",
+  "Who is leading the floor.": "من يتصدر الفريق.",
+  "Status changes and system events, newest first.": "تغييرات الحالات وأحداث النظام، الأحدث أولاً.",
+  "Your shift, status, breaks and today's numbers.": "مناوبتك وحالتك واستراحاتك وأرقام اليوم.",
+  "Register a completed call. A disposition is required.": "سجّل مكالمة مكتملة. نتيجة المكالمة مطلوبة.",
+  "Your call history.": "سجل مكالماتك.",
+  "Your attendance history.": "سجل حضورك.",
+  "Your personal performance.": "أداؤك الشخصي.",
+  /* Sign-in */
+  "Agent sign-in — pick your agent profile and enter your PIN.": "تسجيل دخول الوكيل — اختر حساب الوكيل وأدخل رمز الدخول.",
+  "Admin sign-in — pick your admin profile and enter your PIN.": "تسجيل دخول المدير — اختر حساب المدير وأدخل رمز الدخول.",
+  "Manager sign-in — pick your manager profile and enter your PIN. View-only: you can check every agent but cannot change anything.": "تسجيل دخول المدير — اختر حساب المدير وأدخل رمز الدخول. عرض فقط: يمكنك متابعة كل الوكلاء دون تغيير أي شيء.",
+  "Agent performance, shifts, breaks and call tracking — pick your profile and enter your PIN to sign in.": "أداء الوكلاء والمناوبات والاستراحات وتتبع المكالمات — اختر حسابك وأدخل رمز الدخول لتسجيل الدخول.",
+  "Sign in as": "تسجيل الدخول باسم",
+  "No profile selected": "لم يتم اختيار حساب",
+  "PIN": "رمز الدخول",
+  "New PIN": "رمز جديد",
+  "Confirm PIN": "تأكيد الرمز",
+  "Repeat the PIN": "كرر الرمز",
+  "At least 4 characters": "4 أحرف على الأقل",
+  "Enter your PIN": "أدخل رمز الدخول",
+  "Set PIN & sign in": "تعيين الرمز وتسجيل الدخول",
+  "Sign in": "تسجيل الدخول",
+  "Sign out": "تسجيل الخروج",
+  "Pick your profile first.": "اختر حسابك أولاً.",
+  "Enter your PIN to sign in.": "أدخل رمز الدخول لتسجيل الدخول.",
+  "Incorrect PIN. Try again.": "رمز الدخول غير صحيح. حاول مرة أخرى.",
+  "PIN must be at least 4 characters.": "يجب أن يكون الرمز 4 أحرف على الأقل.",
+  "The two PINs do not match. Try again.": "الرمزان غير متطابقين. حاول مرة أخرى.",
+  "This account is deactivated. Ask your admin to reactivate it.": "هذا الحساب موقوف. اطلب من المدير إعادة تفعيله.",
+  "Administrator": "مدير",
+  "Manager · View-only": "مدير · عرض فقط",
+  "Agent shortcut": "اختصار الوكيل",
+  "Admin shortcut": "اختصار المدير",
+  "Manager shortcut": "اختصار المدير",
+  "All accounts": "كل الحسابات",
+  "Agents only": "للوكلاء فقط",
+  "Admins only": "للمديرين فقط",
+  "Managers only": "للمديرين فقط",
+  "Sign-in shortcut": "اختصار تسجيل الدخول",
+  "Switch sign-in shortcut": "تبديل اختصار تسجيل الدخول",
+  "Cloud sync across devices — checked every few seconds": "مزامنة سحابية بين الأجهزة — تُفحص كل بضع ثوانٍ",
+  "Synced": "متزامن",
+  "Syncing…": "جارٍ المزامنة…",
+  "Offline — working locally": "غير متصل — العمل محليًا",
+  /* Statuses */
+  "Offline": "غير متصل",
+  "Online": "متصل",
+  "On Shift": "في المناوبة",
+  "Available": "متاح",
+  "On Call": "في مكالمة",
+  "Break": "استراحة",
+  "Prayer Time": "وقت الصلاة",
+  "Lunch Break": "استراحة الغداء",
+  "Meeting": "اجتماع",
+  "Training": "تدريب",
+  "Technical Issue": "مشكلة تقنية",
+  "Shift Ended": "انتهت المناوبة",
+  /* Break types */
+  "Short Break": "استراحة قصيرة",
+  "Personal Break": "استراحة شخصية",
+  "Emergency Break": "استراحة طارئة",
+  /* Dispositions + categories */
+  "Answered": "تم الرد",
+  "No Answer": "لم يتم الرد",
+  "Busy": "مشغول",
+  "Voicemail": "بريد صوتي",
+  "Not Interested": "غير مهتم",
+  "Interested": "مهتم",
+  "Follow-Up Required": "يحتاج متابعة",
+  "Callback Scheduled": "تم تحديد موعد للاتصال",
+  "Wrong Number": "رقم خاطئ",
+  "Disconnected": "مفصول",
+  "Do Not Call (DNC)": "عدم الاتصال",
+  "Qualified Lead": "عميل محتمل مؤهل",
+  "Appointment Booked": "تم حجز موعد",
+  "Sale Closed": "تم إغلاق البيع",
+  "Rejected": "مرفوض",
+  "Other": "أخرى",
+  "Positive": "إيجابي",
+  "Negative": "سلبي",
+  "Neutral": "محايد",
+  "No Contact": "لا يوجد اتصال",
+  /* Overview + tables + common buttons */
+  "Alerts": "التنبيهات",
+  "Agents on shift": "الوكلاء في المناوبة",
+  "Calls today": "مكالمات اليوم",
+  "Sales closed today": "المبيعات المغلقة اليوم",
+  "Open alerts": "التنبيهات المفتوحة",
+  "Top dispositions today": "أهم نتائج مكالمات اليوم",
+  "Latest calls": "آخر المكالمات",
+  "No calls logged yet today.": "لا توجد مكالمات مسجلة اليوم بعد.",
+  "All clear": "كل شيء جيد",
+  "Needs attention": "يحتاج انتباه",
+  "Time": "الوقت",
+  "Agent": "الوكيل",
+  "Contact": "جهة الاتصال",
+  "Disposition": "نتيجة المكالمة",
+  "Duration": "المدة",
+  "Approve": "موافقة",
+  "Deny": "رفض",
+  "Edit": "تعديل",
+  "Delete": "حذف",
+  "Deactivate": "إيقاف",
+  "Activate": "تفعيل",
+  "Cancel": "إلغاء",
+  "Save": "حفظ",
+  "Add account": "إضافة حساب",
+  "Export": "تصدير",
+  "Start shift": "بدء المناوبة",
+  "End shift": "إنهاء المناوبة",
+  "Start break…": "بدء استراحة…",
+  "Change status": "تغيير الحالة",
+  "No active shift": "لا توجد مناوبة نشطة",
+  "Resume break": "استئناف الاستراحة",
+  "Pause break": "إيقاف الاستراحة مؤقتًا",
+  "End break": "إنهاء الاستراحة",
+  "Today": "اليوم",
+  "Calls": "المكالمات",
+  "Sales": "المبيعات",
+  "Talk time": "مدة التحدث",
+  "Productive time": "الوقت المنتج",
+  "My calls today": "مكالماتي اليوم",
+  "Sales closed": "المبيعات المغلقة",
+  "Qualified leads": "عملاء محتملون مؤهلون",
+  "Admin": "مسؤول",
+  "Manager": "مدير",
+  "Name": "الاسم",
+  "Extension": "التحويلة",
+  "Status": "الحالة",
+  "Shift start": "بدء الوردية",
+  "Account": "الحساب",
+  "Team": "الفريق",
+  "Category": "الفئة",
+  "Calls all time": "كل المكالمات",
+  "Inactive": "غير نشط",
+  "Active": "نشط",
+  "Deactivated": "معطّل",
+  "Late": "متأخر",
+  "Early leave": "مغادرة مبكرة",
+  "Corrected": "مصحّح",
+  "View-only": "عرض فقط",
+  "Paused": "متوقف مؤقتاً",
+  "Denied": "مرفوض",
+  "Resume": "استئناف",
+  "Pause": "إيقاف مؤقت",
+  "Date": "التاريخ",
+  "Start": "البدء",
+  "End": "الانتهاء",
+  "Total": "الإجمالي",
+  "Breaks": "الاستراحات",
+  "Productive": "المنتج",
+  "Type": "النوع",
+  "Started": "بدأت",
+  "Elapsed": "المنقضي",
+  "Remaining": "المتبقي",
+  "Date & time": "التاريخ والوقت",
+  "Notes": "ملاحظات",
+  "Who": "من",
+  "Event": "الحدث",
+  "Detail": "التفاصيل",
+  "Change": "التغيير",
+  "Time in previous status": "الوقت في الحالة السابقة",
+  "Changed by": "غيّرها",
+  "Shifts": "الورديات",
+  "Worked": "وقت العمل",
+  "Conversion": "التحويل",
+  "Conversion %": "التحويل ٪",
+  "Talk": "التحدث",
+  "Leads": "عملاء",
+  "Conv %": "التحويل ٪",
+  "Generated": "أُنشئ في",
+  "Performance Report": "تقرير الأداء",
+  "Last 7 days": "آخر 7 أيام",
+  "Last 30 days": "آخر 30 يوماً",
+  "Daily": "يومي",
+  "Weekly": "أسبوعي",
+  "Monthly": "شهري",
+  "Active agents": "وكلاء نشطون",
+  "Agent rankings — today": "ترتيب الوكلاء — اليوم",
+  "Score = 2 pts per call + 5 pts per qualified lead + 10 pts per sale closed.": "النقاط = نقطتان لكل مكالمة + 5 نقاط لكل عميل مؤهل + 10 نقاط لكل عملية بيع.",
+  "calls today": "مكالمات اليوم",
+  "sales": "مبيعات",
+  "talk": "تحدث",
+  "pts": "نقطة",
+  "No activity yet.": "لا يوجد نشاط بعد.",
+  "Status changes & time in status": "تغييرات الحالة والوقت في كل حالة",
+  "No status changes recorded yet.": "لم يتم تسجيل تغييرات حالة بعد.",
+  "Signed in": "تم تسجيل الدخول",
+  "Signed out": "تم تسجيل الخروج",
+  "PIN set on first sign-in": "تم تعيين رمز الدخول عند أول تسجيل دخول",
+  "Break requested": "تم طلب استراحة",
+  "Break approved": "تمت الموافقة على الاستراحة",
+  "Break paused": "تم إيقاف الاستراحة مؤقتاً",
+  "Break resumed": "تم استئناف الاستراحة",
+  "Break ended": "انتهت الاستراحة",
+  "Break request denied": "تم رفض طلب الاستراحة",
+  "Shift ended": "انتهت الوردية",
+  "Late arrival": "وصول متأخر",
+  "Attendance corrected": "تم تصحيح الحضور",
+  "Break limits updated": "تم تحديث حدود الاستراحات",
+  "Break approval setting": "إعداد الموافقة على الاستراحات",
+  "Call logged": "تم تسجيل مكالمة",
+  "Call edited": "تم تعديل مكالمة",
+  "Call record deleted": "تم حذف سجل مكالمة",
+  "Account created": "تم إنشاء حساب",
+  "Account edited": "تم تعديل حساب",
+  "Account activated": "تم تفعيل حساب",
+  "Account deactivated": "تم تعطيل حساب",
+  "Account deleted": "تم حذف حساب",
+  "Disposition added": "تمت إضافة تصنيف",
+  "Disposition edited": "تم تعديل تصنيف",
+  "Disposition deleted": "تم حذف تصنيف",
+  "Shared with the Agent shortcut on any device · Local copy kept on this device": "مشترك مع اختصار الوكيل على أي جهاز · نسخة محلية محفوظة على هذا الجهاز",
+  "Shared with the Admin shortcut on any device · Local copy kept on this device": "مشترك مع اختصار المسؤول على أي جهاز · نسخة محلية محفوظة على هذا الجهاز",
+  "View-only — you can check every agent but cannot change anything": "عرض فقط — يمكنك متابعة كل وكيل لكن لا يمكنك تغيير أي شيء",
+  " (deactivated)": " (معطّل)",
+  "Managers have view-only access — this action needs an admin.": "للمدراء صلاحية عرض فقط — هذا الإجراء يحتاج مسؤولاً.",
+  "is now": "أصبح الآن",
+  "already has an active shift.": "لديه وردية نشطة بالفعل.",
+  "Shift started for": "بدأت الوردية لـ",
+  "No active shift for": "لا توجد وردية نشطة لـ",
+  "Shift ended for": "انتهت الوردية لـ",
+  "is already on a break.": "في استراحة بالفعل.",
+  "started for": "بدأت",
+  "You already have a pending break request.": "لديك طلب استراحة معلّق بالفعل.",
+  "requested. Your admin will approve it.": "تم طلبه. سيوافق عليه المسؤول.",
+  "Break approved for": "تمت الموافقة على الاستراحة لـ",
+  "Request denied": "تم رفض الطلب",
+  "Break ended for": "انتهت الاستراحة لـ",
+  "Call logged:": "تم تسجيل المكالمة:",
+  "Account created for": "تم إنشاء حساب لـ",
+  "Account updated": "تم تحديث الحساب",
+  "Account updated — new PIN saved": "تم تحديث الحساب — تم حفظ الرمز الجديد",
+  "Shift corrected": "تم تصحيح الوردية",
+  "Break limits saved": "تم حفظ حدود الاستراحات",
+  "Agents can edit their call records": "يمكن للوكلاء تعديل سجلات مكالماتهم",
+  "Agents can no longer edit call records": "لم يعد بإمكان الوكلاء تعديل سجلات مكالماتهم",
+  "Agents must request breaks for approval": "يجب على الوكلاء طلب الاستراحات للموافقة عليها",
+  "Agents can start breaks right away": "يمكن للوكلاء بدء الاستراحات فوراً",
+  "Call deleted": "تم حذف المكالمة",
+  "Call updated": "تم تحديث المكالمة",
+  "Name is required": "الاسم مطلوب",
+  "Disposition saved": "تم حفظ التصنيف",
+  "Report downloaded as CSV — opens in Excel": "تم تنزيل التقرير كملف CSV — يُفتح في Excel",
+  "PDF report downloaded": "تم تنزيل تقرير PDF",
+  "PDF export is unavailable in this browser — use the CSV export instead.": "تصدير PDF غير متاح في هذا المتصفح — استخدم تصدير CSV بدلاً منه.",
+  "Managers have view-only access — you cannot log or edit calls.": "للمدراء صلاحية عرض فقط — لا يمكنك تسجيل المكالمات أو تعديلها.",
+  "Your admin has disabled editing submitted calls.": "قام المسؤول بتعطيل تعديل المكالمات المُرسلة.",
+  "You can only edit your own calls.": "يمكنك تعديل مكالماتك فقط.",
+  "m": "د",
+  "h": "س",
+  "min": "دقيقة",
+  "max": "الحد الأقصى",
+  "Max": "الحد الأقصى",
+  "Start now": "ابدأ الآن",
+  "needs approval": "يحتاج موافقة",
+  "Request": "طلب",
+  "left": "متبقٍ",
+  "over the limit": "تجاوز الحد",
+  "On": "في",
+  "for": "منذ",
+  "In this status for": "في هذه الحالة منذ",
+  "Shift started": "بدأت الوردية",
+  "· Breaks today": "· استراحات اليوم",
+  "currently on a break": "حالياً في استراحة",
+  "reached a contact": "تم الوصول إلى جهة اتصال",
+  "% of today's calls": "٪ من مكالمات اليوم",
+  "has not started a shift yet today.": "لم يبدأ وردية اليوم بعد.",
+  "arrived late — started": "وصل متأخراً — بدأ",
+  "scheduled": "المجدول",
+  "requested a": "طلب",
+  "ago": "منذ",
+  "(waiting for admin approval)": "(بانتظار موافقة المسؤول)",
+  "is over the": "تجاوز",
+  "limit": "الحد",
+  "on break for": "في استراحة منذ",
+  "Performance report —": "تقرير الأداء —",
+  "Disposition breakdown —": "تفصيل التصنيفات —",
+  "Accounts (": "الحسابات (",
+  "My calls (": "مكالماتي (",
+  "Showing": "عرض",
+  "of": "من",
+  "calls.": "مكالمات.",
+  "No PIN has been set for this account yet. Set one now — at least 4 characters. You will use it to sign in, and an admin can change it later in Agents & Accounts → Edit.": "لم يتم تعيين رمز دخول لهذا الحساب بعد. عيّن واحداً الآن — 4 أحرف على الأقل. ستستخدمه لتسجيل الدخول، ويمكن للمسؤول تغييره لاحقاً من الوكلاء والحسابات ← تعديل.",
+  "Enter the PIN set for this account in Agents & Accounts → Edit.": "أدخل رمز الدخول المحدد لهذا الحساب من الوكلاء والحسابات ← تعديل.",
+  "Pick your name above first, then enter your PIN.": "اختر اسمك أعلاه أولاً، ثم أدخل رمز الدخول.",
+  "A PIN is already set for this account. Enter it to sign in.": "تم تعيين رمز دخول لهذا الحساب. أدخله لتسجيل الدخول.",
+  "No admin accounts found.": "لا توجد حسابات مسؤولين.",
+  "No manager accounts found.": "لا توجد حسابات مدراء.",
+  "No agent accounts found.": "لا توجد حسابات وكلاء.",
+  "Shortcuts: ": "الاختصارات: ",
+  "Agent sign-in (?role=agent)": "تسجيل دخول الوكيل (?role=agent)",
+  "Admin sign-in (?role=admin)": "تسجيل دخول المسؤول (?role=admin)",
+  "Manager sign-in (?role=manager)": "تسجيل دخول المدير (?role=manager)",
+  "Bookmark either shortcut to open sign-in filtered to just that role. You are viewing all accounts.": "احفظ أي اختصار في المفضلة لفتح تسجيل الدخول مقيّداً بذلك الدور فقط. أنت تعرض كل الحسابات.",
+  "Showing agent accounts only — admin accounts are hidden on this shortcut. Connected to the Admin shortcut on any device: admin changes and orders appear here within seconds. Pick your profile and enter your PIN to sign in.": "يتم عرض حسابات الوكلاء فقط — حسابات المسؤولين مخفية في هذا الاختصار. متصل باختصار المسؤول على أي جهاز: تغييرات وأوامر المسؤول تظهر هنا خلال ثوانٍ. اختر ملفك وأدخل رمز الدخول لتسجيل الدخول.",
+  "Showing admin accounts only — agent accounts are hidden on this shortcut. Connected to the Agent shortcut on any device: anything you change or order here appears there within seconds. Pick your profile and enter your PIN to sign in.": "يتم عرض حسابات المسؤولين فقط — حسابات الوكلاء مخفية في هذا الاختصار. متصل باختصار الوكيل على أي جهاز: أي شيء تغيّره أو تأمر به هنا يظهر هناك خلال ثوانٍ. اختر ملفك وأدخل رمز الدخول لتسجيل الدخول.",
+  "Showing manager accounts only — admin and agent accounts are hidden on this shortcut. Managers can check every agent, but cannot change anything: view-only access.": "يتم عرض حسابات المدراء فقط — حسابات المسؤولين والوكلاء مخفية في هذا الاختصار. يمكن للمدراء متابعة كل وكيل، لكن لا يمكنهم تغيير أي شيء: صلاحية عرض فقط.",
+  "Connected across devices — admin & agent.": "متصل بين الأجهزة — المسؤول والوكيل.",
+  "The Admin shortcut on one computer and the Agent shortcut on another share one cloud-synced dataset: any order or change an admin makes — status, breaks, approvals, settings, agents or calls — appears on the agent's device within seconds, and agent changes appear for admins. This browser also keeps a local copy, so the CRM keeps working offline and syncs when the connection returns.": "اختصار المسؤول على جهاز واختصار الوكيل على جهاز آخر يشتركان في مجموعة بيانات واحدة متزامنة سحابياً: أي أمر أو تغيير يقوم به المسؤول — الحالة أو الاستراحات أو الموافقات أو الإعدادات أو الوكلاء أو المكالمات — يظهر على جهاز الوكيل خلال ثوانٍ، وتغييرات الوكيل تظهر للمسؤولين. هذا المتصفح يحتفظ أيضاً بنسخة محلية، فيستمر النظام بالعمل دون اتصال ويزامن عند عودة الاتصال.",
+  "Cloud sync unavailable — working locally": "المزامنة السحابية غير متاحة — العمل محلياً",
+  "The cloud sync service could not be reached. Changes are kept on this device and syncing keeps retrying.": "تعذّر الوصول إلى خدمة المزامنة السحابية. التغييرات محفوظة على هذا الجهاز وستستمر محاولات المزامنة.",
+  "Cloud sync is on — changes appear on the other device within a few seconds.": "المزامنة السحابية مفعّلة — التغييرات تظهر على الجهاز الآخر خلال ثوانٍ قليلة.",
+  "Sending or receiving the latest changes…": "جارٍ إرسال أو استقبال أحدث التغييرات…",
+  "No internet connection. Changes are kept on this device and will sync when you are back online.": "لا يوجد اتصال بالإنترنت. التغييرات محفوظة على هذا الجهاز وستُزامَن عند عودتك للاتصال.",
+  "Full name": "الاسم الكامل",
+  "Role": "الدور",
+  "Contact name": "اسم جهة الاتصال",
+  "Contact phone": "هاتف جهة الاتصال",
+  "Disposition *": "التصنيف *",
+  "— Select disposition —": "— اختر التصنيف —",
+  "Follow-up date (optional)": "تاريخ المتابعة (اختياري)",
+  "Reason for correction": "سبب التصحيح",
+  "End (blank = still active)": "الانتهاء (فارغ = ما زالت نشطة)",
+  "Save account": "حفظ الحساب",
+  "Save call": "حفظ المكالمة",
+  "Save correction": "حفظ التصحيح",
+  "Save limits": "حفظ الحدود",
+  "Delete account": "حذف الحساب",
+  "The account will be removed. Their past calls and shifts stay in the reports.": "سيتم حذف الحساب. مكالماته ووردياته السابقة تبقى في التقارير.",
+  "Each account signs in with the PIN set in Edit. The PIN is never the extension. Extension is optional and is not shown on the sign-in screen.": "كل حساب يسجّل الدخول برمز الدخول المحدد في «تعديل». رمز الدخول ليس التحويلة أبداً. التحويلة اختيارية ولا تظهر على شاشة تسجيل الدخول.",
+  "Set a new PIN below, or leave the PIN blank to keep the current PIN. The PIN is what this account uses to sign in — it is not the extension.": "عيّن رمزاً جديداً أدناه، أو اترك رمز الدخول فارغاً للاحتفاظ بالرمز الحالي. رمز الدخول هو ما يستخدمه هذا الحساب لتسجيل الدخول — وليس التحويلة.",
+  "A PIN is required for the new account. The account will use this PIN to sign in — it is not the extension.": "رمز الدخول مطلوب للحساب الجديد. سيستخدم الحساب هذا الرمز لتسجيل الدخول — وليس التحويلة.",
+  "Extension is optional.": "التحويلة اختيارية.",
+  "(leave blank to keep current PIN)": "(اتركه فارغاً للاحتفاظ برمز الدخول الحالي)",
+  "* required": "* مطلوب",
+  "Leave blank to keep current PIN": "اتركه فارغاً للاحتفاظ برمز الدخول الحالي",
+  "A PIN is currently set for this account. Enter a new one only if you want to change it.": "تم تعيين رمز دخول حالياً لهذا الحساب. أدخل رمزاً جديداً فقط إذا أردت تغييره.",
+  "No PIN is set yet — enter one (at least 4 characters).": "لم يتم تعيين رمز دخول بعد — أدخل واحداً (4 أحرف على الأقل).",
+  "Password-style PIN, at least 4 characters. This is the PIN used at sign-in.": "رمز دخول، 4 أحرف على الأقل. هذا هو الرمز المستخدم عند تسجيل الدخول.",
+  "Edit account": "تعديل الحساب",
+  "Name is required.": "الاسم مطلوب.",
+  "PIN must be at least 4 characters, or leave it blank to keep the current PIN.": "يجب أن يكون رمز الدخول 4 أحرف على الأقل، أو اتركه فارغاً للاحتفاظ برمز الدخول الحالي.",
+  "PIN is required when creating a new account (at least 4 characters).": "رمز الدخول مطلوب عند إنشاء حساب جديد (4 أحرف على الأقل).",
+  "Correct shift —": "تصحيح وردية —",
+  "Corrections are recorded in the activity log with your name and the reason.": "يتم تسجيل التصحيحات في سجل النشاط مع اسمك والسبب.",
+  "e.g. Agent forgot to clock in": "مثال: نسي الوكيل تسجيل الحضور",
+  "Start a break for": "بدء استراحة لـ",
+  "The break timer starts immediately.": "يبدأ مؤقت الاستراحة فوراً.",
+  "Pending requests": "طلبات معلّقة",
+  "Total break time today": "إجمالي وقت الاستراحة اليوم",
+  "Active breaks & prayer time": "الاستراحات النشطة ووقت الصلاة",
+  "Break history": "سجل الاستراحات",
+  "Maximum break durations": "أقصى مدة للاستراحات",
+  "max (minutes)": "الحد الأقصى (بالدقائق)",
+  "Allow agents to edit their submitted call records": "السماح للوكلاء بتعديل سجلات مكالماتهم المُرسلة",
+  "Require admin approval before an agent's break starts": "طلب موافقة المسؤول قبل بدء استراحة الوكيل",
+  "No pending requests.": "لا توجد طلبات معلّقة.",
+  "No break time recorded today.": "لم يتم تسجيل وقت استراحة اليوم.",
+  "Nobody is on a break right now.": "لا أحد في استراحة الآن.",
+  "Approve & start": "موافقة وبدء",
+  "Over limit (": "تجاوز الحد (",
+  "Search contact, phone or disposition": "ابحث عن جهة اتصال أو هاتف أو تصنيف",
+  "Search…": "بحث…",
+  "View-only — managers cannot log calls.": "عرض فقط — لا يمكن للمدراء تسجيل مكالمات.",
+  "+ Log a call": "+ تسجيل مكالمة",
+  "+ Add account": "+ إضافة حساب",
+  "No calls match.": "لا توجد مكالمات مطابقة.",
+  "A disposition is required — the call cannot be saved without one.": "التصنيف مطلوب — لا يمكن حفظ المكالمة بدونه.",
+  "Edit call": "تعديل مكالمة",
+  "Log a call": "تسجيل مكالمة",
+  "Select a disposition — every completed call must have one before it can be saved.": "اختر تصنيفاً — كل مكالمة مكتملة يجب أن يكون لها تصنيف قبل حفظها.",
+  "Contact name is required.": "اسم جهة الاتصال مطلوب.",
+  "Contact phone is required.": "هاتف جهة الاتصال مطلوب.",
+  "Check the start and end times — end must be after start.": "تحقق من وقتي البدء والانتهاء — يجب أن يكون الانتهاء بعد البدء.",
+  "Agents must pick one of the active dispositions for every call. Inactive dispositions stay on historical records but disappear from the call form.": "يجب على الوكلاء اختيار أحد التصنيفات النشطة لكل مكالمة. التصنيفات غير النشطة تبقى في السجلات السابقة لكنها تختفي من نموذج المكالمة.",
+  "+ Add disposition": "+ إضافة تصنيف",
+  "Edit disposition": "تعديل التصنيف",
+  "Add disposition": "إضافة تصنيف",
+  "Export Excel (CSV)": "تصدير Excel (CSV)",
+  "Export PDF": "تصدير PDF",
+  "No calls logged yet.": "لم يتم تسجيل مكالمات بعد.",
+  "No shifts yet.": "لا توجد ورديات بعد.",
+  "My attendance history": "سجل حضوري",
+  "My dispositions today": "تصنيفاتي اليوم",
+  "No calls yet today.": "لا توجد مكالمات اليوم بعد.",
+  "Log a completed call": "تسجيل مكالمة مكتملة",
+  "Fill in the call details — a disposition is required before the call can be saved.": "املأ تفاصيل المكالمة — التصنيف مطلوب قبل حفظ المكالمة.",
+  "Open the call form": "فتح نموذج المكالمة",
+  "Tip: use the quick form after every call so your daily statistics, talk time and rankings stay accurate.": "نصيحة: استخدم النموذج السريع بعد كل مكالمة حتى تبقى إحصائياتك اليومية ووقت التحدث والترتيب دقيقة.",
+  "Dispositions you can use": "التصنيفات التي يمكنك استخدامها",
+  "Set my status": "تعيين حالتي",
+  "My latest calls": "أحدث مكالماتي",
+  "No calls yet today — log your first one.": "لا توجد مكالمات اليوم بعد — سجّل أول مكالمة.",
+  "YOU ARE ON SHIFT · STARTED": "أنت في الوردية · بدأت",
+  "YOU ARE NOT ON SHIFT": "لست في الوردية",
+  "Start your shift to begin tracking time, calls and breaks.": "ابدأ ورديتك لبدء تتبع الوقت والمكالمات والاستراحات.",
+  "START SHIFT": "بدء الوردية",
+  "END SHIFT": "إنهاء الوردية",
+  "Break time": "وقت الاستراحة",
+  "On a break —": "في استراحة —",
+  "of your": "من حدك البالغ",
+  "minute allowance": "دقيقة",
+  "End break & go Available": "إنهاء الاستراحة والعودة إلى متاح",
+  "Breaks & prayer time": "الاستراحات ووقت الصلاة",
+  "Your": "طلب",
+  "request is waiting for admin approval.": "بانتظار موافقة المسؤول.",
+  "Breaks need admin approval first — send a request and your admin will approve it.": "الاستراحات تحتاج موافقة المسؤول أولاً — أرسل طلباً وسيوافق عليه المسؤول.",
+  "Start a break right away, or send a request for your admin to approve.": "ابدأ استراحة فوراً، أو أرسل طلباً ليوافق عليه المسؤول.",
+  "Contact rate": "نسبة الوصول",
+  "Current status": "الحالة الحالية",
+  "Not started today": "لم يبدأوا اليوم",
+  "has not started a shift today.": "لم يبدأ وردية اليوم.",
+  "Timers update live. Changing a status here is recorded in the activity log with a timestamp.": "المؤقتات تتحدث مباشرة. تغيير الحالة هنا يُسجَّل في سجل النشاط مع الوقت.",
+  "View-only — managers cannot change statuses, shifts or breaks.": "عرض فقط — لا يمكن للمدراء تغيير الحالات أو الورديات أو الاستراحات.",
+  "PIN is set": "تم تعيين رمز الدخول",
+  "No PIN": "لا يوجد رمز دخول",
+  "All agents": "كل الوكلاء",
+  "Editing off": "التعديل معطّل",
+  "Manager (view-only — can check all agents, cannot change anything)": "مدير (عرض فقط — يمكنه متابعة كل الوكلاء ولا يمكنه تغيير أي شيء)",
+  "Follow-up:": "متابعة:"
+};
+function currentLang(){ try{ var l = localStorage.getItem(LANG_KEY); if(l==="ar"||l==="en") return l; }catch(e){} return "en"; }
+function t(s){ if(currentLang()==="ar" && I18N[s]) return I18N[s]; return s; }
+function applyLang(l){
+  try{ localStorage.setItem(LANG_KEY, l); }catch(e){}
+  document.documentElement.setAttribute("lang", l);
+  document.documentElement.setAttribute("dir", l==="ar" ? "rtl" : "ltr");
+}
+function langToggleHtml(){ return '<button class="theme-toggle" type="button" onclick="toggleLang()" title="Switch language / تغيير اللغة">'+(currentLang()==="ar" ? "EN" : "عربي")+'</button>'; }
+function toggleLang(){ applyLang(currentLang()==="ar" ? "en" : "ar"); render(); }
+/* Translate standalone UI text inside the app (nav/buttons/tables) after each render. Names, numbers and mixed sentences are left untouched. */
+function translateDom(){
+  if(currentLang()!=="ar") return;
+  var roots = ["app","modal-root"].map(function(id){ return document.getElementById(id); }).filter(function(r){ return !!r; });
+  roots.forEach(function(root){
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = []; while(walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function(n){ var k = n.nodeValue.trim(); if(k && I18N[k]) n.nodeValue = n.nodeValue.replace(k, I18N[k]); });
+    var inputs = root.querySelectorAll("input[placeholder]");
+    for(var i=0;i<inputs.length;i++){ var p = inputs[i].getAttribute("placeholder"); if(p && I18N[p]) inputs[i].setAttribute("placeholder", I18N[p]); }
+  });
+}
+applyLang(currentLang());
 /* ============================== DATA ============================== */
 var STATUSES = ["Offline","Online","On Shift","Available","On Call","Break","Prayer Time","Lunch Break","Meeting","Training","Technical Issue","Shift Ended"];
 var BREAK_TYPES = [
@@ -229,12 +701,12 @@ var CONTACTS = ["Sara Ahmed","Mohamed Ali","Fatma Nasser","Tarek Aziz","Dina Foa
 
 function now(){ return Date.now(); }
 function todayAt(h,m){ var d=new Date(); d.setHours(h,m,0,0); return d.getTime(); }
-function fmtTime(t){ if(!t) return "—"; var d=new Date(t); return d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}); }
-function fmtDate(t){ if(!t) return "—"; return new Date(t).toLocaleDateString([], {month:"short", day:"numeric", year:"numeric"}); }
+function fmtTime(t){ if(!t) return "—"; var d=new Date(t); return d.toLocaleTimeString(currentLang()==="ar"?"ar-EG":[], {hour:"2-digit",minute:"2-digit"}); }
+function fmtDate(t){ if(!t) return "—"; return new Date(t).toLocaleDateString(currentLang()==="ar"?"ar-EG":[], {month:"short", day:"numeric", year:"numeric"}); }
 function fmtDateTime(t){ return fmtDate(t)+" "+fmtTime(t); }
 function dur(ms){ if(ms==null||ms<0) ms=0; var s=Math.floor(ms/1000), h=Math.floor(s/3600), m=Math.floor((s%3600)/60), ss=s%60;
   return (h<10?"0":"")+h+":"+(m<10?"0":"")+m+":"+(ss<10?"0":"")+ss; }
-function durShort(ms){ var mins=Math.round(ms/60000); if(mins<60) return mins+"m"; return Math.floor(mins/60)+"h "+(mins%60)+"m"; }
+function durShort(ms){ var mins=Math.round(ms/60000); if(mins<60) return mins+t("m"); return Math.floor(mins/60)+t("h")+" "+(mins%60)+t("m"); }
 function initials(n){ return n.split(" ").map(function(w){return w[0];}).slice(0,2).join("").toUpperCase(); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 var _uid=1000; function uid(){ return "id"+(++_uid); }
@@ -447,16 +919,16 @@ function _syncMeta(){
 }
 function syncPillHtml(){
   var m = _syncMeta();
-  return '<span class="pill '+m.cls+'" data-sync-pill title="'+esc(m.title)+'"><span class="dot" style="background:currentColor"></span><span data-sync-label>'+esc(m.label)+'</span></span>';
+  return '<span class="pill '+m.cls+'" data-sync-pill title="'+esc(t(m.title))+'"><span class="dot" style="background:currentColor"></span><span data-sync-label>'+esc(t(m.label))+'</span></span>';
 }
 function updateSyncPills(){
   var m = _syncMeta();
   var els = document.querySelectorAll("[data-sync-pill]");
   for(var i=0;i<els.length;i++){
     els[i].className = "pill "+m.cls;
-    els[i].title = m.title;
+    els[i].title = t(m.title);
     var l = els[i].querySelector("[data-sync-label]");
-    if(l) l.textContent = m.label;
+    if(l) l.textContent = t(m.label);
   }
 }
 function setCloudStatus(s){ _cloudStatus = s; updateSyncPills(); }
@@ -699,7 +1171,7 @@ function activeBreak(a){ return a.breakId ? state.breaks.filter(function(b){retu
 function isAdmin(){ return state.user && state.user.role==="admin"; }
 function isManager(){ return state.user && state.user.role==="manager"; }
 /* Managers can see everything about agents but change nothing. Every admin-only action below calls needAdmin() first. */
-function needAdmin(){ if(isAdmin()) return true; toast("Managers have view-only access — this action needs an admin."); return false; }
+function needAdmin(){ if(isAdmin()) return true; toast(t("Managers have view-only access — this action needs an admin.")); return false; }
 function todayStart(){ var d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
 function callsToday(agentName){ return state.calls.filter(function(c){ return c.start>=todayStart() && (!agentName || c.agent===agentName); }); }
 function breakElapsed(b){
@@ -720,13 +1192,13 @@ function shiftBreakMs(shift){
 function statusPill(st){
   var map = {"Available":"green","On Shift":"green","Online":"green","On Call":"blue","Break":"amber","Lunch Break":"amber",
     "Prayer Time":"violet","Meeting":"violet","Training":"violet","Technical Issue":"red","Offline":"gray","Shift Ended":"gray"};
-  return '<span class="pill '+(map[st]||"gray")+'"><span class="dot" style="background:currentColor"></span>'+esc(st)+'</span>';
+  return '<span class="pill '+(map[st]||"gray")+'"><span class="dot" style="background:currentColor"></span>'+esc(t(st))+'</span>';
 }
 function toast(msg){
-  document.getElementById("toast-root").innerHTML = '<div class="toast">'+esc(msg)+'</div>';
+  document.getElementById("toast-root").innerHTML = '<div class="toast">'+esc(t(msg))+'</div>';
   setTimeout(function(){ document.getElementById("toast-root").innerHTML=""; }, 3200);
 }
-function openModal(html){ document.getElementById("modal-root").innerHTML = '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">'+html+'</div></div>'; }
+function openModal(html){ document.getElementById("modal-root").innerHTML = '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">'+html+'</div></div>'; translateDom(); }
 function closeModal(){ document.getElementById("modal-root").innerHTML=""; }
 function download(name, content, type){
   var blob = new Blob([content], {type:type||"text/plain"});
@@ -846,14 +1318,14 @@ function renderSignIn(err, keepPin){
       + '<br><span>Bookmark either shortcut to open sign-in filtered to just that role. You are viewing all accounts.</span></div>';
   }
   var headSub = roleFilter==="agent"
-    ? "Agent sign-in — pick your agent profile and enter your PIN."
+    ? t("Agent sign-in — pick your agent profile and enter your PIN.")
     : (roleFilter==="admin"
-      ? "Admin sign-in — pick your admin profile and enter your PIN."
+      ? t("Admin sign-in — pick your admin profile and enter your PIN.")
       : (roleFilter==="manager"
-        ? "Manager sign-in — pick your manager profile and enter your PIN. View-only: you can check every agent but cannot change anything."
-        : "Agent performance, shifts, breaks and call tracking — pick your profile and enter your PIN to sign in."));
+        ? t("Manager sign-in — pick your manager profile and enter your PIN. View-only: you can check every agent but cannot change anything.")
+        : t("Agent performance, shifts, breaks and call tracking — pick your profile and enter your PIN to sign in.")));
   document.getElementById("app").innerHTML =
-    '<div class="signin-wrap"><div style="display:flex;justify-content:flex-end;margin-bottom:.4rem">'+themeToggleHtml()+'</div><div class="signin-head">'
+    '<div class="signin-wrap"><div style="display:flex;justify-content:flex-end;gap:.5rem;margin-bottom:.4rem">'+themeToggleHtml()+langToggleHtml()+'</div><div class="signin-head">'
     + '<span class="mark">'+icon(ICONS.headset)+'</span>'
     + '<h1>Call Center CRM</h1>'
     + '<p class="sub" style="margin:0">'+esc(headSub)+'</p></div>'
@@ -864,6 +1336,7 @@ function renderSignIn(err, keepPin){
     + '<div class="demo-note"><strong>Connected across devices — admin &amp; agent.</strong> The Admin shortcut on one computer and the Agent shortcut on another share one cloud-synced dataset: any order or change an admin makes — status, breaks, approvals, settings, agents or calls — appears on the agent\'s device within seconds, and agent changes appear for admins. This browser also keeps a local copy, so the CRM keeps working offline and syncs when the connection returns.</div>'
     + copyrightHtml()
     + '</div>';
+  translateDom();
 }
 function selectProfile(id){
   selectedProfile=id; renderSignIn();
@@ -921,28 +1394,29 @@ function render(){
   if(!state.user){ renderSignIn(); return; }
   var nav = isAdmin()? ADMIN_NAV : (isManager()? MANAGER_NAV : AGENT_NAV);
   var navHtml = nav.map(function(n){
-    return '<button class="navbtn'+(state.view===n[0]?" active":"")+'" onclick="go(\''+n[0]+'\')">'+icon(n[2])+esc(n[1])+'</button>';
+    return '<button class="navbtn'+(state.view===n[0]?" active":"")+'" onclick="go(\''+n[0]+'\')">'+icon(n[2])+esc(t(n[1]))+'</button>';
   }).join("");
   var mobileHtml = nav.map(function(n){
-    return '<button class="'+(state.view===n[0]?"active":"")+'" onclick="go(\''+n[0]+'\')">'+esc(n[1])+'</button>';
-  }).join("") + '<button onclick="doLogout()">Sign out</button>';
+    return '<button class="'+(state.view===n[0]?"active":"")+'" onclick="go(\''+n[0]+'\')">'+esc(t(n[1]))+'</button>';
+  }).join("") + '<button onclick="doLogout()">'+t("Sign out")+'</button>';
   var body = isAdmin()? renderAdminView() : (isManager()? renderManagerView() : renderAgentView());
   document.getElementById("app").innerHTML =
     '<div class="shell"><aside class="sidebar">'
     + '<div class="brand"><span class="mark">'+icon(ICONS.headset)+'</span>Call Center CRM</div>'
     + '<div class="who"><div class="n">'+esc(state.user.name)+'</div><div class="r">'+(isAdmin()?"Administrator":(isManager()?"Manager · View-only":"Agent · "+esc(state.user.team)))+'</div><div style="margin-top:.4rem">'+statusPill(state.user.status)+'</div><div style="margin-top:.55rem">'+syncPillHtml()+'</div><div class="muted" style="margin-top:.4rem;font-size:.76rem">'+(isManager()?"View-only — you can check every agent but cannot change anything":"Shared with the "+(isAdmin()?"Agent":"Admin")+" shortcut on any device · Local copy kept on this device")+'</div></div>'
     + navHtml
-    + '<div class="side-foot"><button class="navbtn" onclick="doLogout()">'+icon(ICONS.logout)+'Sign out</button></div>'
+    + '<div class="side-foot"><button class="navbtn" onclick="doLogout()">'+icon(ICONS.logout)+t("Sign out")+'</button></div>'
     + '</aside><div><div class="mobile-nav">'+mobileHtml+'</div>'
     + '<main class="main"><div class="topbar"><div><h1>'+esc(viewTitle())+'</h1><p class="sub" style="margin:0">'+esc(viewSub())+'</p></div>'
-    + '<div style="display:flex;gap:.6rem;align-items:flex-start">'+themeToggleHtml()+'<div class="clock"><span data-clock>--:--:--</span><br>'+esc(fmtDate(now()))+'<br><span style="display:inline-block;margin-top:.3rem">'+syncPillHtml()+'</span></div></div></div>'
+    + '<div style="display:flex;gap:.6rem;align-items:flex-start">'+themeToggleHtml()+langToggleHtml()+'<div class="clock"><span data-clock>--:--:--</span><br>'+esc(fmtDate(now()))+'<br><span style="display:inline-block;margin-top:.3rem">'+syncPillHtml()+'</span></div></div></div>'
     + body + copyrightHtml() + '</main></div></div>';
   tick();
+  translateDom();
 }
 function go(v){ state.view=v; render(); }
 function viewTitle(){
   var all = ADMIN_NAV.concat(MANAGER_NAV).concat(AGENT_NAV);
-  for(var i=0;i<all.length;i++) if(all[i][0]===state.view) return all[i][1];
+  for(var i=0;i<all.length;i++) if(all[i][0]===state.view) return t(all[i][1]);
   return "Dashboard";
 }
 function viewSub(){
@@ -953,7 +1427,7 @@ function viewSub(){
     rankings:"Who is leading the floor.", activitylog:"Status changes and system events, newest first.",
     mydash:"Your shift, status, breaks and today's numbers.", logcall:"Register a completed call. A disposition is required.",
     mycalls:"Your call history.", myshifts:"Your attendance history.", myperf:"Your personal performance." };
-  return subs[state.view]||"";
+  return t(subs[state.view]||"");
 }
 
 /* ============================== SHARED ACTIONS ============================== */
@@ -964,39 +1438,39 @@ function adminSetStatus(agentId, status){
   if(["Break","Prayer Time","Lunch Break"].indexOf(status)<0 && a.breakId){
     var b = activeBreak(a); if(b && b.status==="active"){ b.end=now(); b.status="ended"; } a.breakId=null;
   }
-  toast(a.name+" is now "+status); render();
+  toast(a.name+" "+t("is now")+" "+t(status)); render();
 }
 function startShiftFor(a, byAdmin){
-  if(a.shiftId){ toast(a.name+" already has an active shift."); return; }
+  if(a.shiftId){ toast(a.name+" "+t("already has an active shift.")); return; }
   var sched = todayAt(9,0);
   var sh = {id:uid(), agentId:a.id, agent:a.name, start:now(), end:null, scheduledStart:sched, breakMs:0, corrected:false};
   state.shifts.push(sh); a.shiftId = sh.id;
   setStatus(a, "On Shift", byAdmin? state.user.name : a.name);
   if(now() > sched + 10*60000) logActivity(a.name,"Late arrival","Started "+durShort(now()-sched)+" after the 09:00 schedule.");
-  toast("Shift started for "+a.name); render();
+  toast(t("Shift started for")+" "+a.name); render();
 }
 function endShiftFor(a, byAdmin){
-  var sh = activeShift(a); if(!sh){ toast("No active shift for "+a.name); return; }
+  var sh = activeShift(a); if(!sh){ toast(t("No active shift for")+" "+a.name); return; }
   if(a.breakId){ var b=activeBreak(a); if(b&&b.status==="active"){ b.end=now(); b.status="ended"; } a.breakId=null; }
   sh.end = now(); a.shiftId = null;
   setStatus(a, "Shift Ended", byAdmin? state.user.name : a.name);
   logActivity(a.name,"Shift ended","Worked "+durShort(sh.end-sh.start)+" (breaks "+durShort(shiftBreakMs(sh))+").");
-  toast("Shift ended for "+a.name); render();
+  toast(t("Shift ended for")+" "+a.name); render();
 }
 function startBreakFor(a, type, byAdmin){
-  if(a.breakId){ toast(a.name+" is already on a break."); return; }
+  if(a.breakId){ toast(a.name+" "+t("is already on a break.")); return; }
   if(state.settings.requireBreakApproval && !byAdmin){ requestBreakFor(a, type); return; }
   var b = {id:uid(), agentId:a.id, agent:a.name, type:type, start:now(), end:null, paused:false, pausedMs:0, pauseStart:null, status:"active"};
   state.breaks.push(b); a.breakId = b.id;
   setStatus(a, type==="Prayer Time" ? "Prayer Time" : (type==="Lunch Break" ? "Lunch Break" : "Break"), byAdmin? state.user.name : a.name);
-  toast(type+" started for "+a.name); render();
+  toast(t(type)+" "+t("started for")+" "+a.name); render();
 }
 function requestBreakFor(a, type){
   var exists = state.breaks.some(function(b){ return b.agentId===a.id && b.status==="requested"; });
-  if(exists){ toast("You already have a pending break request."); return; }
+  if(exists){ toast(t("You already have a pending break request.")); return; }
   state.breaks.push({id:uid(), agentId:a.id, agent:a.name, type:type, start:null, end:null, paused:false, pausedMs:0, pauseStart:null, status:"requested", requestedAt:now()});
   logActivity(a.name,"Break requested", type+" — awaiting admin approval.");
-  toast(type+" requested. Your admin will approve it."); render();
+  toast(t(type)+" "+t("requested. Your admin will approve it.")); render();
 }
 function approveBreak(bid){
   if(!needAdmin()) return;
@@ -1005,14 +1479,14 @@ function approveBreak(bid){
   b.status="active"; b.start=now();
   if(a){ a.breakId=b.id; setStatus(a, b.type==="Prayer Time"?"Prayer Time":(b.type==="Lunch Break"?"Lunch Break":"Break"), state.user.name); }
   logActivity(b.agent,"Break approved", b.type+" approved by "+state.user.name);
-  toast("Break approved for "+b.agent); render();
+  toast(t("Break approved for")+" "+b.agent); render();
 }
 function denyBreak(bid){
   if(!needAdmin()) return;
   var b = state.breaks.filter(function(x){return x.id===bid;})[0]; if(!b) return;
   b.status="denied";
   logActivity(b.agent,"Break request denied", b.type+" denied by "+state.user.name);
-  toast("Request denied"); render();
+  toast(t("Request denied")); render();
 }
 function pauseBreak(bid){
   if(!needAdmin()) return;
@@ -1036,7 +1510,7 @@ function endBreak(bid, byAdmin){
   var a = agentById(b.agentId);
   if(a && a.breakId===b.id){ a.breakId=null; if(a.shiftId) setStatus(a,"Available", byAdmin? state.user.name : a.name); }
   logActivity(b.agent,"Break ended", b.type+" lasted "+durShort(breakElapsed(b))+(byAdmin?" (ended by admin)":""));
-  toast("Break ended for "+b.agent); render();
+  toast(t("Break ended for")+" "+b.agent); render();
 }
 function agentSetOwnStatus(status){ setStatus(state.user, status, state.user.name); render(); }
 
@@ -1060,7 +1534,7 @@ function tick(){
     var b = state.breaks.filter(function(x){return x.id===el.getAttribute("data-tick-breakleft");})[0]; if(!b) return;
     var lim = (state.settings.breakLimits[b.type]||15)*60000;
     var left = lim - breakElapsed(b);
-    el.textContent = left>=0 ? dur(left)+" left" : dur(-left)+" over the limit";
+    el.textContent = left>=0 ? dur(left)+" "+t("left") : dur(-left)+" "+t("over the limit");
     el.style.color = left>=0 ? "" : "var(--red)";
   });
 }
@@ -1103,11 +1577,11 @@ function vOverview(){
     if(sh && sh.start > sh.scheduledStart + 10*60000) alerts.push({cls:"warn", html:"<b>"+esc(a.name)+"</b> arrived late — started "+fmtTime(sh.start)+" (scheduled "+fmtTime(sh.scheduledStart)+")."});
   });
   state.breaks.filter(function(b){return b.status==="requested";}).forEach(function(b){
-    alerts.push({cls:"info", html:"<b>"+esc(b.agent)+"</b> requested a "+esc(b.type)+" "+durShort(now()-b.requestedAt)+" ago."+(isAdmin()? " <button class='small primary' onclick=\"approveBreak('"+b.id+"')\">Approve</button> <button class='small' onclick=\"denyBreak('"+b.id+"')\">Deny</button>" : " (waiting for admin approval)")});
+    alerts.push({cls:"info", html:"<b>"+esc(b.agent)+"</b> requested a "+esc(t(b.type))+" "+durShort(now()-b.requestedAt)+" ago."+(isAdmin()? " <button class='small primary' onclick=\"approveBreak('"+b.id+"')\">Approve</button> <button class='small' onclick=\"denyBreak('"+b.id+"')\">Deny</button>" : " (waiting for admin approval)")});
   });
   state.breaks.filter(function(b){return b.status==="active";}).forEach(function(b){
     var lim = state.settings.breakLimits[b.type]||15;
-    if(breakElapsed(b) > lim*60000) alerts.push({cls:"bad", html:"<b>"+esc(b.agent)+"</b> is over the "+esc(b.type)+" limit ("+lim+" min) — on break for "+durShort(breakElapsed(b))+"."});
+    if(breakElapsed(b) > lim*60000) alerts.push({cls:"bad", html:"<b>"+esc(b.agent)+"</b> is over the "+esc(t(b.type))+" limit ("+lim+" min) — on break for "+durShort(breakElapsed(b))+"."});
   });
   var topDisp = state.dispositions.map(function(d){ return {name:d.name, n:dispCount(d.name, todayStart())}; })
     .filter(function(x){return x.n>0;}).sort(function(a,b){return b.n-a.n;}).slice(0,6);
@@ -1116,7 +1590,7 @@ function vOverview(){
     return '<div style="margin-bottom:.55rem"><div style="display:flex;justify-content:space-between;font-size:.88rem"><span>'+esc(x.name)+'</span><b>'+x.n+'</b></div><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(x.n/maxD*100)+'%"></div></div></div>';
   }).join("") || '<p class="muted">No calls logged yet today.</p>';
   var recent = state.calls.slice(0,6).map(function(c){
-    return '<tr><td>'+fmtTime(c.start)+'</td><td><b>'+esc(c.agent)+'</b></td><td>'+esc(c.contact)+'</td><td>'+esc(c.disposition)+'</td><td class="mono">'+dur(c.durMs)+'</td></tr>';
+    return '<tr><td>'+fmtTime(c.start)+'</td><td><b>'+esc(c.agent)+'</b></td><td>'+esc(c.contact)+'</td><td>'+esc(t(c.disposition))+'</td><td class="mono">'+dur(c.durMs)+'</td></tr>';
   }).join("");
   return '<div class="cards">'
     + statCard(onShift+" / "+ags.length, "Agents on shift", onBreak+" currently on a break")
@@ -1132,7 +1606,7 @@ function vOverview(){
 function vFloor(){
   var cards = agentsOnly().map(function(a){
     var sh = activeShift(a); var b = activeBreak(a);
-    var opts = STATUSES.map(function(s){ return '<option value="'+esc(s)+'"'+(a.status===s?" selected":"")+'>'+esc(s)+'</option>'; }).join("");
+    var opts = STATUSES.map(function(s){ return '<option value="'+esc(s)+'"'+(a.status===s?" selected":"")+'>'+esc(t(s))+'</option>'; }).join("");
     var breakCtl = "";
     if(b && b.status==="active" && isAdmin()){
       breakCtl = '<div style="margin-top:.5rem" class="btn-row">'
@@ -1144,7 +1618,7 @@ function vFloor(){
       + '<div style="margin-top:.6rem" class="tm">In this status for <span class="mono" data-tick-status="'+a.id+'">'+dur(now()-a.statusSince)+'</span></div>'
       + (sh? '<div class="big-timer" data-tick-shift="'+a.id+'">'+dur(now()-sh.start)+'</div><div class="tm">Shift started '+fmtTime(sh.start)+' · Breaks today '+durShort(shiftBreakMs(sh))+'</div>'
            : '<div class="tm" style="margin-top:.3rem">No active shift</div>')
-      + (b && b.status==="active"? '<div class="tm">On '+esc(b.type)+' for <span class="mono" data-tick-break="'+b.id+'">'+dur(breakElapsed(b))+'</span> · <span data-tick-breakleft="'+b.id+'"></span></div>' : "")
+      + (b && b.status==="active"? '<div class="tm">On '+esc(t(b.type))+' for <span class="mono" data-tick-break="'+b.id+'">'+dur(breakElapsed(b))+'</span> · <span data-tick-breakleft="'+b.id+'"></span></div>' : "")
       + breakCtl
       + (isManager()
         ? '<p class="muted" style="margin-top:.7rem">View-only — managers cannot change statuses, shifts or breaks.</p></div>'
@@ -1215,14 +1689,14 @@ function saveAgent(id){
     if(pin){ a.pin = pin; pinChanged = true; }
     a.name=name; a.team=team; a.ext=ext; a.role=role;
     logActivity(a.name,"Account edited","Updated by "+state.user.name+(pinChanged? " · PIN changed" : ""));
-    toast(pinChanged? "Account updated — new PIN saved" : "Account updated");
+    toast(pinChanged? t("Account updated — new PIN saved") : t("Account updated"));
   } else {
     if(!pin) return fail("PIN is required when creating a new account (at least 4 characters).");
     if(pin.length < 4) return fail("PIN must be at least 4 characters.");
     var na = mkAgent(name, ext, team, role, pin);
     state.agents.push(na);
     logActivity(name,"Account created","Created by "+state.user.name+(ext? " · Ext "+ext : ""));
-    toast("Account created for "+name);
+    toast(t("Account created for")+" "+name);
   }
   closeModal(); render();
 }
@@ -1242,7 +1716,7 @@ function confirmDeleteAgent(id){
   var a = agentById(id);
   state.agents = state.agents.filter(function(x){return x.id!==id;});
   logActivity(a.name,"Account deleted","By "+state.user.name);
-  closeModal(); toast("Account deleted"); render();
+  closeModal(); toast(t("Account deleted")); render();
 }
 
 /* ---------- Attendance ---------- */
@@ -1284,7 +1758,7 @@ function saveCorrectShift(id){
   var a = agentById(sh.agentId);
   if(a){ if(sh.end && a.shiftId===sh.id){ a.shiftId=null; } if(!sh.end && !a.shiftId){ a.shiftId=sh.id; } }
   logActivity(sh.agent,"Attendance corrected","Was "+oldTxt+"; now "+fmtDateTime(sh.start)+" → "+(sh.end?fmtDateTime(sh.end):"active")+". Reason: "+reason+" (by "+state.user.name+")");
-  closeModal(); toast("Shift corrected"); render();
+  closeModal(); toast(t("Shift corrected")); render();
 }
 
 /* ---------- Breaks admin ---------- */
@@ -1293,19 +1767,19 @@ function vBreaksAdmin(){
   var active = state.breaks.filter(function(b){return b.status==="active";});
   var history = state.breaks.filter(function(b){return b.status==="ended"||b.status==="denied";}).slice(0,15);
   var pendHtml = pending.length? pending.map(function(b){
-    return '<div class="alert info"><div><b>'+esc(b.agent)+'</b> requested a <b>'+esc(b.type)+'</b> '+durShort(now()-b.requestedAt)+' ago.</div></div>'
+    return '<div class="alert info"><div><b>'+esc(b.agent)+'</b> requested a <b>'+esc(t(b.type))+'</b> '+durShort(now()-b.requestedAt)+' ago.</div></div>'
       + '<div class="btn-row" style="margin:-.2rem 0 .8rem"><button class="small primary" onclick="approveBreak(\''+b.id+'\')">Approve & start</button><button class="small" onclick="denyBreak(\''+b.id+'\')">Deny</button></div>';
   }).join("") : '<p class="muted">No pending requests.</p>';
   var actHtml = active.length? active.map(function(b){
     var lim = state.settings.breakLimits[b.type]||15; var over = breakElapsed(b) > lim*60000;
-    return '<tr><td><b>'+esc(b.agent)+'</b></td><td>'+esc(b.type)+'</td><td>'+fmtTime(b.start)+'</td>'
+    return '<tr><td><b>'+esc(b.agent)+'</b></td><td>'+esc(t(b.type))+'</td><td>'+fmtTime(b.start)+'</td>'
       + '<td class="mono"><span data-tick-break="'+b.id+'">'+dur(breakElapsed(b))+'</span></td>'
       + '<td>'+(over? '<span class="pill red">Over limit ('+lim+'m)</span>' : '<span data-tick-breakleft="'+b.id+'"></span>')+(b.paused?' <span class="pill amber">Paused</span>':"")+'</td>'
       + '<td><div class="btn-row">'+(b.paused? '<button class="small" onclick="resumeBreak(\''+b.id+'\')">Resume</button>' : '<button class="small" onclick="pauseBreak(\''+b.id+'\')">Pause</button>')
       + '<button class="small danger" onclick="endBreak(\''+b.id+'\',true)">End</button></div></td></tr>';
   }).join("") : '<tr><td colspan="6" class="muted">Nobody is on a break right now.</td></tr>';
   var histHtml = history.map(function(b){
-    return '<tr><td>'+esc(b.agent)+'</td><td>'+esc(b.type)+'</td><td>'+(b.start? fmtDateTime(b.start):"—")+'</td><td>'+(b.status==="denied"? '<span class="pill red">Denied</span>' : durShort(breakElapsed(b)))+'</td></tr>';
+    return '<tr><td>'+esc(b.agent)+'</td><td>'+esc(t(b.type))+'</td><td>'+(b.start? fmtDateTime(b.start):"—")+'</td><td>'+(b.status==="denied"? '<span class="pill red">Denied</span>' : durShort(breakElapsed(b)))+'</td></tr>';
   }).join("");
   var limitRows = BREAK_TYPES.map(function(t){
     return '<div><label>'+esc(t.name)+' max (minutes)</label><input type="number" min="1" id="lim-'+esc(t.name)+'" value="'+state.settings.breakLimits[t.name]+'"></div>';
@@ -1330,17 +1804,17 @@ function saveLimits(){
     if(v>0) state.settings.breakLimits[t.name]=v;
   });
   logActivity(state.user.name,"Break limits updated", BREAK_TYPES.map(function(t){return t.name+" "+state.settings.breakLimits[t.name]+"m";}).join(", "));
-  toast("Break limits saved"); render();
+  toast(t("Break limits saved")); render();
 }
-function toggleAgentEdits(on){ if(!isAdmin()) return; state.settings.allowAgentEditCalls = on; persistShared(); toast(on? "Agents can edit their call records" : "Agents can no longer edit call records"); }
-function toggleRequireApproval(on){ if(!isAdmin()) return; state.settings.requireBreakApproval = on; logActivity(state.user.name,"Break approval setting", on? "Break approval is now required" : "Break approval is no longer required"); toast(on? "Agents must request breaks for approval" : "Agents can start breaks right away"); render(); }
+function toggleAgentEdits(on){ if(!isAdmin()) return; state.settings.allowAgentEditCalls = on; persistShared(); toast(on? t("Agents can edit their call records") : t("Agents can no longer edit call records")); }
+function toggleRequireApproval(on){ if(!isAdmin()) return; state.settings.requireBreakApproval = on; logActivity(state.user.name,"Break approval setting", on? "Break approval is now required" : "Break approval is no longer required"); toast(on? t("Agents must request breaks for approval") : t("Agents can start breaks right away")); render(); }
 
 /* ---------- Calls admin ---------- */
 function callRow(c, showAgent){
   return '<tr>'+(showAgent? '<td><b>'+esc(c.agent)+'</b></td>' : "")
     + '<td>'+fmtDate(c.start)+'<br><span class="muted">'+fmtTime(c.start)+' – '+fmtTime(c.end)+'</span></td>'
     + '<td>'+esc(c.contact)+'<br><span class="muted mono">'+esc(c.phone)+'</span></td>'
-    + '<td><span class="pill blue">'+esc(c.disposition)+'</span></td>'
+    + '<td><span class="pill blue">'+esc(t(c.disposition))+'</span></td>'
     + '<td class="mono">'+dur(c.durMs)+'</td>'
     + '<td>'+esc(c.notes||"")+(c.followUp? '<br><span class="muted">Follow-up: '+fmtDate(c.followUp)+'</span>' : "")+'</td>'
     + '<td>'+(isManager()? '<span class="muted">View-only</span>' : '<div class="btn-row"><button class="small" onclick="openCallForm(\''+c.id+'\')">Edit</button><button class="small danger" onclick="deleteCall(\''+c.id+'\')">Delete</button></div>')+'</td></tr>';
@@ -1365,15 +1839,15 @@ function deleteCall(id){
   var c = state.calls.filter(function(x){return x.id===id;})[0]; if(!c) return;
   state.calls = state.calls.filter(function(x){return x.id!==id;});
   logActivity(state.user.name,"Call record deleted", c.agent+" → "+c.contact+" ("+c.disposition+")");
-  toast("Call deleted"); render();
+  toast(t("Call deleted")); render();
 }
 
 /* ---------- Call form (shared admin/agent) ---------- */
 function openCallForm(id){
-  if(isManager()){ toast("Managers have view-only access — you cannot log or edit calls."); return; }
+  if(isManager()){ toast(t("Managers have view-only access — you cannot log or edit calls.")); return; }
   var c = id? state.calls.filter(function(x){return x.id===id;})[0] : null;
-  if(c && !isAdmin() && !state.settings.allowAgentEditCalls){ toast("Your admin has disabled editing submitted calls."); return; }
-  if(c && !isAdmin() && c.agent!==state.user.name){ toast("You can only edit your own calls."); return; }
+  if(c && !isAdmin() && !state.settings.allowAgentEditCalls){ toast(t("Your admin has disabled editing submitted calls.")); return; }
+  if(c && !isAdmin() && c.agent!==state.user.name){ toast(t("You can only edit your own calls.")); return; }
   var dispOpts = state.dispositions.filter(function(d){return d.active;}).map(function(d){
     return '<option value="'+esc(d.name)+'"'+(c&&c.disposition===d.name?" selected":"")+'>'+esc(d.name)+'</option>';
   }).join("");
@@ -1413,12 +1887,12 @@ function saveCall(id){
     var c = state.calls.filter(function(x){return x.id===id;})[0];
     c.contact=contact; c.phone=phone; c.start=start; c.end=end; c.durMs=end-start; c.disposition=disp; c.notes=notes; c.followUp= follow? new Date(follow).getTime(): null;
     logActivity(state.user.name,"Call edited", agentName+" → "+contact+" ("+disp+")");
-    toast("Call updated");
+    toast(t("Call updated"));
   } else {
     state.calls.unshift({id:uid(), agent:agentName, contact:contact, phone:phone, start:start, end:end, durMs:end-start, disposition:disp, notes:notes, followUp: follow? new Date(follow).getTime(): null});
     state.calls.sort(function(a,b){return b.start-a.start;});
     logActivity(agentName,"Call logged", contact+" — "+disp+" ("+durShort(end-start)+")");
-    toast("Call logged: "+disp);
+    toast(t("Call logged:")+" "+t(disp));
   }
   closeModal(); render();
 }
@@ -1448,13 +1922,13 @@ function openDispForm(id){
 }
 function saveDisp(id){
   if(!needAdmin()) return;
-  var name = document.getElementById("df-name").value.trim(); if(!name){ toast("Name is required"); return; }
+  var name = document.getElementById("df-name").value.trim(); if(!name){ toast(t("Name is required")); return; }
   var cat = document.getElementById("df-cat").value;
   if(id){ var d = state.dispositions.filter(function(x){return x.id===id;})[0]; var old=d.name; d.name=name; d.category=cat;
     state.calls.forEach(function(c){ if(c.disposition===old) c.disposition=name; });
     logActivity(state.user.name,"Disposition edited", old+" → "+name);
   } else { state.dispositions.push({id:uid(), name:name, category:cat, active:true}); logActivity(state.user.name,"Disposition added", name+" ("+cat+")"); }
-  closeModal(); toast("Disposition saved"); render();
+  closeModal(); toast(t("Disposition saved")); render();
 }
 function toggleDisp(id){ if(!needAdmin()) return; var d=state.dispositions.filter(function(x){return x.id===id;})[0]; d.active=!d.active; render(); }
 function deleteDisp(id){
@@ -1462,15 +1936,15 @@ function deleteDisp(id){
   var d = state.dispositions.filter(function(x){return x.id===id;})[0];
   state.dispositions = state.dispositions.filter(function(x){return x.id!==id;});
   logActivity(state.user.name,"Disposition deleted", d.name);
-  toast("Disposition deleted"); render();
+  toast(t("Disposition deleted")); render();
 }
 
 /* ---------- Reports ---------- */
 function periodRange(){
-  var t = todayStart();
-  if(state.reportPeriod==="daily") return {from:t, label:"Today"};
-  if(state.reportPeriod==="weekly") return {from:t-6*86400000, label:"Last 7 days"};
-  return {from:t-29*86400000, label:"Last 30 days"};
+  var ts = todayStart();
+  if(state.reportPeriod==="daily") return {from:ts, label:t("Today")};
+  if(state.reportPeriod==="weekly") return {from:ts-6*86400000, label:t("Last 7 days")};
+  return {from:ts-29*86400000, label:t("Last 30 days")};
 }
 function reportRows(){
   var r = periodRange();
@@ -1512,7 +1986,7 @@ function exportCSV(){
   var lines = [["Agent","Team","Shifts","Calls","Talk time","Qualified leads","Sales closed","Conversion %","Worked","Breaks","Productive"].join(",")];
   rows.forEach(function(x){ lines.push([x.agent,x.team,x.shifts,x.calls,dur(x.talk),x.leads,x.sales,x.conv,dur(x.work),dur(x.brk),dur(x.prod)].join(",")); });
   download("call-center-report-"+state.reportPeriod+".csv", lines.join("\n"), "text/csv");
-  toast("Report downloaded as CSV — opens in Excel");
+  toast(t("Report downloaded as CSV — opens in Excel"));
 }
 function exportPDF(){
   var r = periodRange(); var rows = reportRows();
@@ -1524,8 +1998,8 @@ function exportPDF(){
       head:[["Agent","Team","Shifts","Calls","Talk","Leads","Sales","Conv %","Worked","Breaks","Productive"]],
       body: rows.map(function(x){ return [x.agent,x.team,x.shifts,x.calls,dur(x.talk),x.leads,x.sales,x.conv+"%",dur(x.work),dur(x.brk),dur(x.prod)]; }) });
     doc.save("call-center-report-"+state.reportPeriod+".pdf");
-    toast("PDF report downloaded");
-  }catch(e){ toast("PDF export is unavailable in this browser — use the CSV export instead."); }
+    toast(t("PDF report downloaded"));
+  }catch(e){ toast(t("PDF export is unavailable in this browser — use the CSV export instead.")); }
 }
 
 /* ---------- Rankings & activity ---------- */
@@ -1594,7 +2068,7 @@ function vMyDash(){
         return '<button '+(sh?"":"disabled")+' onclick="startBreakFor(state.user,\''+esc(t.name)+'\',false)">'+esc(t.name)+'<br><span class="muted" style="font-size:.75rem">Start now · max '+state.settings.breakLimits[t.name]+'m</span></button>';
       }).join("")+'</div>';
   if(b && b.status==="active"){
-    breakPanel = '<div class="panel"><h2>On a break — '+esc(b.type)+'</h2>'
+    breakPanel = '<div class="panel"><h2>On a break — '+esc(t(b.type))+'</h2>'
       + '<p style="font-size:1.4rem;margin:.2rem 0" class="mono"><span data-tick-break="'+b.id+'">'+dur(breakElapsed(b))+'</span></p>'
       + '<p class="muted"><span data-tick-breakleft="'+b.id+'"></span> of your '+state.settings.breakLimits[b.type]+'-minute allowance'+(b.paused?' · <b>Paused</b>':"")+'</p>'
       + '<button class="primary" onclick="endBreak(\''+b.id+'\',false)">End break & go Available</button></div>';
@@ -1612,7 +2086,7 @@ function vMyDash(){
     return '<button class="'+(me.status===s?"primary":"")+'" '+(sh?"":"disabled")+' onclick="agentSetOwnStatus(\''+s+'\')">'+s+'</button>';
   }).join("");
   var recent = tc.slice(0,5).map(function(c){
-    return '<tr><td>'+fmtTime(c.start)+'</td><td>'+esc(c.contact)+'</td><td>'+esc(c.disposition)+'</td><td class="mono">'+dur(c.durMs)+'</td></tr>';
+    return '<tr><td>'+fmtTime(c.start)+'</td><td>'+esc(c.contact)+'</td><td>'+esc(t(c.disposition))+'</td><td class="mono">'+dur(c.durMs)+'</td></tr>';
   }).join("") || '<tr><td colspan="4" class="muted">No calls yet today — log your first one.</td></tr>';
   return hero
     + '<div class="cards">'+statCard(tc.length,"My calls today")+statCard(sales,"Sales closed")+statCard(tc.length? Math.round(tc.filter(function(c){return ["Answered","Interested","Qualified Lead","Appointment Booked","Sale Closed"].indexOf(c.disposition)>=0;}).length/tc.length*100)+"%":"—","Contact rate")+statCard(statusPill(me.status),"Current status")+'</div>'
@@ -1637,7 +2111,7 @@ function vMyCalls(){
   var rows = mine.slice(0,60).map(function(c){
     return '<tr><td>'+fmtDate(c.start)+'<br><span class="muted">'+fmtTime(c.start)+' – '+fmtTime(c.end)+'</span></td>'
       + '<td>'+esc(c.contact)+'<br><span class="muted mono">'+esc(c.phone)+'</span></td>'
-      + '<td><span class="pill blue">'+esc(c.disposition)+'</span></td><td class="mono">'+dur(c.durMs)+'</td>'
+      + '<td><span class="pill blue">'+esc(t(c.disposition))+'</span></td><td class="mono">'+dur(c.durMs)+'</td>'
       + '<td>'+esc(c.notes||"")+(c.followUp? '<br><span class="muted">Follow-up: '+fmtDate(c.followUp)+'</span>' : "")+'</td>'
       + '<td>'+(state.settings.allowAgentEditCalls? '<button class="small" onclick="openCallForm(\''+c.id+'\')">Edit</button>' : '<span class="muted">Editing off</span>')+'</td></tr>';
   }).join("") || '<tr><td colspan="6" class="muted">No calls logged yet.</td></tr>';
