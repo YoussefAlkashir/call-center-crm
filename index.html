@@ -28,6 +28,23 @@
     --gray:#93a69d; --gray-soft:#223129; --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
   }
 }
+/* Manual theme override (dark / night mode toggle) — beats the system setting */
+html[data-theme="light"]{
+  --bg:#eef2f1; --surface:#ffffff; --surface2:#f6f9f8; --ink:#152420; --ink2:#4c5f59; --ink3:#7d8f89;
+  --line:#dce5e1; --accent:#0b7a63; --accent-ink:#ffffff; --accent-soft:#e2f2ec;
+  --amber:#b97d0a; --amber-soft:#fdf1d7; --red:#c0392b; --red-soft:#fbe7e3;
+  --blue:#256d9e; --blue-soft:#e1eef7; --violet:#6d5ba8; --violet-soft:#ece8f7;
+  --gray:#6b7a75; --gray-soft:#e8edeb; --shadow:0 1px 3px rgba(18,40,34,.08),0 8px 24px rgba(18,40,34,.06);
+}
+html[data-theme="dark"]{
+  --bg:#0d1512; --surface:#16211d; --surface2:#1b2923; --ink:#e7f0ec; --ink2:#a7bbb2; --ink3:#7c9188;
+  --line:#27382f; --accent:#2fae8f; --accent-ink:#06231b; --accent-soft:#12362b;
+  --amber:#e0a83c; --amber-soft:#3a2d10; --red:#e06a58; --red-soft:#3d1d17;
+  --blue:#5ea8d8; --blue-soft:#173144; --violet:#a593dd; --violet-soft:#2a2342;
+  --gray:#93a69d; --gray-soft:#223129; --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+}
+.theme-toggle{white-space:nowrap}
+.copyright{text-align:center;color:var(--ink3);font-size:.8rem;font-weight:600;padding:1.4rem .5rem .4rem}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
@@ -185,6 +202,14 @@ tr:last-child td{border-bottom:none}
 
 <script>
 "use strict";
+/* ============================== THEME (dark / night mode) ============================== */
+var THEME_KEY = "crm-theme";
+function currentTheme(){ try{ var t = localStorage.getItem(THEME_KEY); if(t==="dark"||t==="light") return t; }catch(e){} return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light"; }
+function applyTheme(t){ document.documentElement.setAttribute("data-theme", t); try{ localStorage.setItem(THEME_KEY, t); }catch(e){} }
+function themeToggleHtml(){ return '<button class="theme-toggle" type="button" onclick="toggleTheme()" title="Switch between light and night mode">'+(currentTheme()==="dark" ? "\u2600\uFE0F Light mode" : "\uD83C\uDF19 Night mode")+'</button>'; }
+function toggleTheme(){ applyTheme(currentTheme()==="dark" ? "light" : "dark"); render(); }
+function copyrightHtml(){ return '<div class="copyright">\u00A9 Quality Managers Moustafa Muhamed - Youssef Alkashir</div>'; }
+applyTheme(currentTheme());
 /* ============================== DATA ============================== */
 var STATUSES = ["Offline","Online","On Shift","Available","On Call","Break","Prayer Time","Lunch Break","Meeting","Training","Technical Issue","Shift Ended"];
 var BREAK_TYPES = [
@@ -672,6 +697,9 @@ function agentById(id){ return state.agents.filter(function(a){return a.id===id;
 function activeShift(a){ return a.shiftId ? state.shifts.filter(function(s){return s.id===a.shiftId;})[0] : null; }
 function activeBreak(a){ return a.breakId ? state.breaks.filter(function(b){return b.id===a.breakId;})[0] : null; }
 function isAdmin(){ return state.user && state.user.role==="admin"; }
+function isManager(){ return state.user && state.user.role==="manager"; }
+/* Managers can see everything about agents but change nothing. Every admin-only action below calls needAdmin() first. */
+function needAdmin(){ if(isAdmin()) return true; toast("Managers have view-only access — this action needs an admin."); return false; }
 function todayStart(){ var d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
 function callsToday(agentName){ return state.calls.filter(function(c){ return c.start>=todayStart() && (!agentName || c.agent===agentName); }); }
 function breakElapsed(b){
@@ -730,7 +758,7 @@ function getRoleFilter(){
     var raw = new URLSearchParams(window.location.search).get("role");
     if(!raw) return null;
     raw = String(raw).toLowerCase().trim();
-    if(raw==="agent" || raw==="admin") return raw;
+    if(raw==="agent" || raw==="admin" || raw==="manager") return raw;
   }catch(e){}
   return null;
 }
@@ -750,10 +778,10 @@ function renderSignIn(err, keepPin){
     return '<button class="profile-card'+(selectedProfile===a.id?" selected":"")+'" onclick="selectProfile(\''+a.id+'\')">'
       + '<span class="avatar'+(a.role==="admin"?" admin":"")+'">'+esc(initials(a.name))+'</span>'
       + '<span><span class="pname">'+esc(a.name)+(a.active?"":" (deactivated)")+'</span><br>'
-      + '<span class="pmeta">'+esc(a.role==="admin"?"Administrator":a.team+" · Agent")+'</span><br>'
+      + '<span class="pmeta">'+esc(a.role==="admin"?"Administrator":(a.role==="manager"?"Manager · View-only":a.team+" · Agent"))+'</span><br>'
       + statusPill(a.status)+'</span></button>';
   }).join("");
-  if(!cards) cards = '<div class="empty" style="grid-column:1/-1">No '+(roleFilter==="admin"?"admin":"agent")+' accounts found.</div>';
+  if(!cards) cards = '<div class="empty" style="grid-column:1/-1">No '+(roleFilter==="admin"?"admin":(roleFilter==="manager"?"manager":"agent"))+' accounts found.</div>';
   var sel = selectedProfile ? agentById(selectedProfile) : null;
   var needsSetup = !!(sel && !sel.pin);
   var pinVal = keepPin ? esc(keepPin) : "";
@@ -799,19 +827,33 @@ function renderSignIn(err, keepPin){
       + '<a href="?role=admin" class="current-admin" aria-current="page">Admin shortcut</a>'
       + '<a href="'+esc(allHref)+'">All accounts</a>'
       + '</nav></div>';
+  } else if(roleFilter==="manager"){
+    roleBanner = '<div class="role-banner admin" role="status">'
+      + '<div class="role-kicker">Sign-in shortcut</div>'
+      + '<div class="role-title">Manager shortcut <span class="pill gray">Managers only</span></div>'
+      + '<p>Showing manager accounts only — admin and agent accounts are hidden on this shortcut. Managers can check every agent, but cannot change anything: view-only access.</p>'
+      + '<nav class="role-switch" aria-label="Switch sign-in shortcut">'
+      + '<a href="?role=agent">Agent shortcut</a>'
+      + '<a href="?role=admin">Admin shortcut</a>'
+      + '<a href="?role=manager" class="current-admin" aria-current="page">Manager shortcut</a>'
+      + '<a href="'+esc(allHref)+'">All accounts</a>'
+      + '</nav></div>';
   } else {
     roleBanner = '<div class="shortcut-bar">Shortcuts: '
       + '<a href="?role=agent">Agent sign-in (?role=agent)</a> · '
-      + '<a href="?role=admin">Admin sign-in (?role=admin)</a>'
+      + '<a href="?role=admin">Admin sign-in (?role=admin)</a> · '
+      + '<a href="?role=manager">Manager sign-in (?role=manager)</a>'
       + '<br><span>Bookmark either shortcut to open sign-in filtered to just that role. You are viewing all accounts.</span></div>';
   }
   var headSub = roleFilter==="agent"
     ? "Agent sign-in — pick your agent profile and enter your PIN."
     : (roleFilter==="admin"
       ? "Admin sign-in — pick your admin profile and enter your PIN."
-      : "Agent performance, shifts, breaks and call tracking — pick your profile and enter your PIN to sign in.");
+      : (roleFilter==="manager"
+        ? "Manager sign-in — pick your manager profile and enter your PIN. View-only: you can check every agent but cannot change anything."
+        : "Agent performance, shifts, breaks and call tracking — pick your profile and enter your PIN to sign in."));
   document.getElementById("app").innerHTML =
-    '<div class="signin-wrap"><div class="signin-head">'
+    '<div class="signin-wrap"><div style="display:flex;justify-content:flex-end;margin-bottom:.4rem">'+themeToggleHtml()+'</div><div class="signin-head">'
     + '<span class="mark">'+icon(ICONS.headset)+'</span>'
     + '<h1>Call Center CRM</h1>'
     + '<p class="sub" style="margin:0">'+esc(headSub)+'</p></div>'
@@ -820,6 +862,7 @@ function renderSignIn(err, keepPin){
     + pinBox
     + '<div class="sync-row">'+syncPillHtml()+'<span class="muted">Cloud sync across devices — checked every few seconds</span></div>'
     + '<div class="demo-note"><strong>Connected across devices — admin &amp; agent.</strong> The Admin shortcut on one computer and the Agent shortcut on another share one cloud-synced dataset: any order or change an admin makes — status, breaks, approvals, settings, agents or calls — appears on the agent\'s device within seconds, and agent changes appear for admins. This browser also keeps a local copy, so the CRM keeps working offline and syncs when the connection returns.</div>'
+    + copyrightHtml()
     + '</div>';
 }
 function selectProfile(id){
@@ -838,8 +881,8 @@ function doSetupPin(){
   if(p1 !== p2){ renderSignIn("The two PINs do not match. Try again."); return; }
   a.pin = p1;
   logActivity(a.name, "PIN set on first sign-in", "PIN created by account holder");
-  state.user = a; state.view = isAdmin() ? "overview" : "mydash";
-  logActivity(a.name, "Signed in", a.role==="admin" ? "Admin console" : "Agent workspace");
+  state.user = a; state.view = isAdmin() ? "overview" : (isManager() ? "overview" : "mydash");
+  logActivity(a.name, "Signed in", a.role==="admin" ? "Admin console" : (a.role==="manager" ? "Manager console (view-only)" : "Agent workspace"));
   render();
 }
 function doLogin(){
@@ -851,41 +894,54 @@ function doLogin(){
   if(!a.pin){ renderSignIn(); return; }
   if(!entered){ renderSignIn("Enter your PIN to sign in.", entered); return; }
   if(entered !== String(a.pin)){ renderSignIn("Incorrect PIN. Try again.", ""); return; }
-  state.user = a; state.view = isAdmin() ? "overview" : "mydash";
-  logActivity(a.name, "Signed in", a.role==="admin" ? "Admin console" : "Agent workspace");
+  state.user = a; state.view = isAdmin() ? "overview" : (isManager() ? "overview" : "mydash");
+  logActivity(a.name, "Signed in", a.role==="admin" ? "Admin console" : (a.role==="manager" ? "Manager console (view-only)" : "Agent workspace"));
   render();
 }
 function doLogout(){ logActivity(state.user.name,"Signed out",""); state.user=null; selectedProfile=null; renderSignIn(); }
 
 /* ============================== SHELL ============================== */
 var ADMIN_NAV = [["overview","Overview",ICONS.grid],["floor","Live Floor",ICONS.activity],["agents","Agents & Accounts",ICONS.users],["attendance","Attendance",ICONS.clock],["breaks","Breaks & Prayer",ICONS.coffee],["calls","Call Records",ICONS.phone],["dispositions","Dispositions",ICONS.tag],["reports","Reports",ICONS.chart],["rankings","Rankings",ICONS.trophy],["activitylog","Activity Log",ICONS.list]];
+var MANAGER_NAV = [["overview","Overview",ICONS.grid],["floor","Live Floor",ICONS.activity],["attendance","Attendance",ICONS.clock],["calls","Call Records",ICONS.phone],["reports","Reports",ICONS.chart],["rankings","Rankings",ICONS.trophy],["activitylog","Activity Log",ICONS.list]];
 var AGENT_NAV = [["mydash","My Dashboard",ICONS.grid],["logcall","Log a Call",ICONS.phone],["mycalls","My Calls",ICONS.list],["myshifts","My Shifts",ICONS.clock],["myperf","My Performance",ICONS.chart]];
+function renderManagerView(){
+  switch(state.view){
+    case "overview": return vOverview();
+    case "floor": return vFloor();
+    case "attendance": return vAttendance();
+    case "calls": return vCallsAdmin();
+    case "reports": return vReports();
+    case "rankings": return vRankings();
+    case "activitylog": return vActivity();
+    default: return vOverview();
+  }
+}
 function render(){
   persistShared();
   if(!state.user){ renderSignIn(); return; }
-  var nav = isAdmin()? ADMIN_NAV : AGENT_NAV;
+  var nav = isAdmin()? ADMIN_NAV : (isManager()? MANAGER_NAV : AGENT_NAV);
   var navHtml = nav.map(function(n){
     return '<button class="navbtn'+(state.view===n[0]?" active":"")+'" onclick="go(\''+n[0]+'\')">'+icon(n[2])+esc(n[1])+'</button>';
   }).join("");
   var mobileHtml = nav.map(function(n){
     return '<button class="'+(state.view===n[0]?"active":"")+'" onclick="go(\''+n[0]+'\')">'+esc(n[1])+'</button>';
   }).join("") + '<button onclick="doLogout()">Sign out</button>';
-  var body = isAdmin()? renderAdminView() : renderAgentView();
+  var body = isAdmin()? renderAdminView() : (isManager()? renderManagerView() : renderAgentView());
   document.getElementById("app").innerHTML =
     '<div class="shell"><aside class="sidebar">'
     + '<div class="brand"><span class="mark">'+icon(ICONS.headset)+'</span>Call Center CRM</div>'
-    + '<div class="who"><div class="n">'+esc(state.user.name)+'</div><div class="r">'+(isAdmin()?"Administrator":"Agent · "+esc(state.user.team))+'</div><div style="margin-top:.4rem">'+statusPill(state.user.status)+'</div><div style="margin-top:.55rem">'+syncPillHtml()+'</div><div class="muted" style="margin-top:.4rem;font-size:.76rem">Shared with the '+(isAdmin()?"Agent":"Admin")+' shortcut on any device · Local copy kept on this device</div></div>'
+    + '<div class="who"><div class="n">'+esc(state.user.name)+'</div><div class="r">'+(isAdmin()?"Administrator":(isManager()?"Manager · View-only":"Agent · "+esc(state.user.team)))+'</div><div style="margin-top:.4rem">'+statusPill(state.user.status)+'</div><div style="margin-top:.55rem">'+syncPillHtml()+'</div><div class="muted" style="margin-top:.4rem;font-size:.76rem">'+(isManager()?"View-only — you can check every agent but cannot change anything":"Shared with the "+(isAdmin()?"Agent":"Admin")+" shortcut on any device · Local copy kept on this device")+'</div></div>'
     + navHtml
     + '<div class="side-foot"><button class="navbtn" onclick="doLogout()">'+icon(ICONS.logout)+'Sign out</button></div>'
     + '</aside><div><div class="mobile-nav">'+mobileHtml+'</div>'
     + '<main class="main"><div class="topbar"><div><h1>'+esc(viewTitle())+'</h1><p class="sub" style="margin:0">'+esc(viewSub())+'</p></div>'
-    + '<div class="clock"><span data-clock>--:--:--</span><br>'+esc(fmtDate(now()))+'<br><span style="display:inline-block;margin-top:.3rem">'+syncPillHtml()+'</span></div></div>'
-    + body + '</main></div></div>';
+    + '<div style="display:flex;gap:.6rem;align-items:flex-start">'+themeToggleHtml()+'<div class="clock"><span data-clock>--:--:--</span><br>'+esc(fmtDate(now()))+'<br><span style="display:inline-block;margin-top:.3rem">'+syncPillHtml()+'</span></div></div></div>'
+    + body + copyrightHtml() + '</main></div></div>';
   tick();
 }
 function go(v){ state.view=v; render(); }
 function viewTitle(){
-  var all = ADMIN_NAV.concat(AGENT_NAV);
+  var all = ADMIN_NAV.concat(MANAGER_NAV).concat(AGENT_NAV);
   for(var i=0;i<all.length;i++) if(all[i][0]===state.view) return all[i][1];
   return "Dashboard";
 }
@@ -902,6 +958,7 @@ function viewSub(){
 
 /* ============================== SHARED ACTIONS ============================== */
 function adminSetStatus(agentId, status){
+  if(!needAdmin()) return;
   var a = agentById(agentId); if(!a) return;
   setStatus(a, status, state.user.name);
   if(["Break","Prayer Time","Lunch Break"].indexOf(status)<0 && a.breakId){
@@ -942,6 +999,7 @@ function requestBreakFor(a, type){
   toast(type+" requested. Your admin will approve it."); render();
 }
 function approveBreak(bid){
+  if(!needAdmin()) return;
   var b = state.breaks.filter(function(x){return x.id===bid;})[0]; if(!b) return;
   var a = agentById(b.agentId);
   b.status="active"; b.start=now();
@@ -950,24 +1008,28 @@ function approveBreak(bid){
   toast("Break approved for "+b.agent); render();
 }
 function denyBreak(bid){
+  if(!needAdmin()) return;
   var b = state.breaks.filter(function(x){return x.id===bid;})[0]; if(!b) return;
   b.status="denied";
   logActivity(b.agent,"Break request denied", b.type+" denied by "+state.user.name);
   toast("Request denied"); render();
 }
 function pauseBreak(bid){
+  if(!needAdmin()) return;
   var b = state.breaks.filter(function(x){return x.id===bid;})[0]; if(!b||b.paused) return;
   b.paused=true; b.pauseStart=now();
   logActivity(b.agent,"Break paused", b.type+" paused by "+state.user.name);
   render();
 }
 function resumeBreak(bid){
+  if(!needAdmin()) return;
   var b = state.breaks.filter(function(x){return x.id===bid;})[0]; if(!b||!b.paused) return;
   b.pausedMs += now()-b.pauseStart; b.paused=false; b.pauseStart=null;
   logActivity(b.agent,"Break resumed", b.type);
   render();
 }
 function endBreak(bid, byAdmin){
+  if(isManager()) return;
   var b = state.breaks.filter(function(x){return x.id===bid;})[0]; if(!b) return;
   if(b.paused){ b.pausedMs += now()-b.pauseStart; b.paused=false; b.pauseStart=null; }
   b.end=now(); b.status="ended";
@@ -1041,7 +1103,7 @@ function vOverview(){
     if(sh && sh.start > sh.scheduledStart + 10*60000) alerts.push({cls:"warn", html:"<b>"+esc(a.name)+"</b> arrived late — started "+fmtTime(sh.start)+" (scheduled "+fmtTime(sh.scheduledStart)+")."});
   });
   state.breaks.filter(function(b){return b.status==="requested";}).forEach(function(b){
-    alerts.push({cls:"info", html:"<b>"+esc(b.agent)+"</b> requested a "+esc(b.type)+" "+durShort(now()-b.requestedAt)+" ago. <button class='small primary' onclick=\"approveBreak('"+b.id+"')\">Approve</button> <button class='small' onclick=\"denyBreak('"+b.id+"')\">Deny</button>"});
+    alerts.push({cls:"info", html:"<b>"+esc(b.agent)+"</b> requested a "+esc(b.type)+" "+durShort(now()-b.requestedAt)+" ago."+(isAdmin()? " <button class='small primary' onclick=\"approveBreak('"+b.id+"')\">Approve</button> <button class='small' onclick=\"denyBreak('"+b.id+"')\">Deny</button>" : " (waiting for admin approval)")});
   });
   state.breaks.filter(function(b){return b.status==="active";}).forEach(function(b){
     var lim = state.settings.breakLimits[b.type]||15;
@@ -1072,7 +1134,7 @@ function vFloor(){
     var sh = activeShift(a); var b = activeBreak(a);
     var opts = STATUSES.map(function(s){ return '<option value="'+esc(s)+'"'+(a.status===s?" selected":"")+'>'+esc(s)+'</option>'; }).join("");
     var breakCtl = "";
-    if(b && b.status==="active"){
+    if(b && b.status==="active" && isAdmin()){
       breakCtl = '<div style="margin-top:.5rem" class="btn-row">'
         + (b.paused? '<button class="small" onclick="resumeBreak(\''+b.id+'\')">Resume break</button>' : '<button class="small" onclick="pauseBreak(\''+b.id+'\')">Pause break</button>')
         + '<button class="small danger" onclick="endBreak(\''+b.id+'\',true)">End break</button></div>';
@@ -1084,29 +1146,32 @@ function vFloor(){
            : '<div class="tm" style="margin-top:.3rem">No active shift</div>')
       + (b && b.status==="active"? '<div class="tm">On '+esc(b.type)+' for <span class="mono" data-tick-break="'+b.id+'">'+dur(breakElapsed(b))+'</span> · <span data-tick-breakleft="'+b.id+'"></span></div>' : "")
       + breakCtl
-      + '<label style="margin-top:.7rem">Change status</label><select onchange="adminSetStatus(\''+a.id+'\', this.value)">'+opts+'</select>'
-      + '<div class="btn-row" style="margin-top:.6rem">'
-      + (sh? '<button class="small" onclick="endShiftAdmin(\''+a.id+'\')">End shift</button>' : '<button class="small primary" onclick="startShiftAdmin(\''+a.id+'\')">Start shift</button>')
-      + '<button class="small" onclick="openBreakStart(\''+a.id+'\')">Start break…</button>'
-      + '</div></div>';
+      + (isManager()
+        ? '<p class="muted" style="margin-top:.7rem">View-only — managers cannot change statuses, shifts or breaks.</p></div>'
+        : '<label style="margin-top:.7rem">Change status</label><select onchange="adminSetStatus(\''+a.id+'\', this.value)">'+opts+'</select>'
+        + '<div class="btn-row" style="margin-top:.6rem">'
+        + (sh? '<button class="small" onclick="endShiftAdmin(\''+a.id+'\')">End shift</button>' : '<button class="small primary" onclick="startShiftAdmin(\''+a.id+'\')">Start shift</button>')
+        + '<button class="small" onclick="openBreakStart(\''+a.id+'\')">Start break…</button>'
+        + '</div></div>');
   }).join("");
   return '<div class="floor">'+cards+'</div><p class="muted">Timers update live. Changing a status here is recorded in the activity log with a timestamp.</p>';
 }
-function startShiftAdmin(id){ startShiftFor(agentById(id), true); }
-function endShiftAdmin(id){ endShiftFor(agentById(id), true); }
+function startShiftAdmin(id){ if(!needAdmin()) return; startShiftFor(agentById(id), true); }
+function endShiftAdmin(id){ if(!needAdmin()) return; endShiftFor(agentById(id), true); }
 function openBreakStart(agentId){
+  if(!needAdmin()) return;
   var a = agentById(agentId);
   var btns = BREAK_TYPES.map(function(t){ return '<button style="width:100%;margin-bottom:.5rem" onclick="closeModal();startBreakAdmin(\''+agentId+'\',\''+esc(t.name)+'\')">'+esc(t.name)+' <span class="muted">(max '+state.settings.breakLimits[t.name]+' min)</span></button>'; }).join("");
   openModal('<h2>Start a break for '+esc(a.name)+'</h2><p class="sub">The break timer starts immediately.</p>'+btns+'<button class="ghost" onclick="closeModal()">Cancel</button>');
 }
-function startBreakAdmin(id, type){ startBreakFor(agentById(id), type, true); }
+function startBreakAdmin(id, type){ if(!needAdmin()) return; startBreakFor(agentById(id), type, true); }
 
 /* ---------- Agents & accounts ---------- */
 function vAgents(){
   var rows = state.agents.map(function(a){
     var tc = callsToday(a.name).length;
     var pinCell = a.pin ? '<span class="pill green" title="PIN is set">PIN set</span><br><span class="mono muted" style="letter-spacing:.2em">••••</span>' : '<span class="pill red">No PIN</span>';
-    return '<tr><td><b>'+esc(a.name)+'</b>'+(a.role==="admin"?' <span class="pill gray">Admin</span>':"")+'<br><span class="muted">'+esc(a.team)+'</span></td>'
+    return '<tr><td><b>'+esc(a.name)+'</b>'+(a.role==="admin"?' <span class="pill gray">Admin</span>':(a.role==="manager"?' <span class="pill blue">Manager</span>':""))+'<br><span class="muted">'+esc(a.team)+'</span></td>'
       + '<td>'+(a.ext? 'Ext '+esc(a.ext) : '—')+'</td><td>'+pinCell+'</td><td>'+statusPill(a.status)+'</td>'
       + '<td>'+(a.shiftId? fmtTime(activeShift(a).start):"—")+'</td><td>'+tc+'</td>'
       + '<td>'+(a.active? '<span class="pill green">Active</span>' : '<span class="pill red">Deactivated</span>')+'</td>'
@@ -1119,6 +1184,7 @@ function vAgents(){
     + '<div class="table-scroll"><table><tr><th>Name</th><th>Extension</th><th>PIN</th><th>Status</th><th>Shift start</th><th>Calls today</th><th>Account</th><th></th></tr>'+rows+'</table></div></div>';
 }
 function openAgentForm(id){
+  if(!needAdmin()) return;
   var a = id? agentById(id) : null;
   var isEdit = !!a;
   openModal('<h2>'+(a? "Edit account" : "Add account")+'</h2><p class="sub">'+(isEdit? "Set a new PIN below, or leave the PIN blank to keep the current PIN. The PIN is what this account uses to sign in — it is not the extension." : "A PIN is required for the new account. The account will use this PIN to sign in — it is not the extension.")+' Extension is optional.</p>'
@@ -1126,12 +1192,13 @@ function openAgentForm(id){
     + '<div><label>Full name</label><input id="af-name" value="'+(a?esc(a.name):"")+'"></div>'
     + '<div><label>Team</label><input id="af-team" value="'+(a?esc(a.team):"")+'" placeholder="Sales, Support…"></div>'
     + '<div><label>Extension</label><input id="af-ext" value="'+(a?esc(a.ext):"")+'"></div>'
-    + '<div><label>Role</label><select id="af-role"><option value="agent"'+(a&&a.role==="agent"?" selected":"")+'>Agent</option><option value="admin"'+(a&&a.role==="admin"?" selected":"")+'>Admin</option></select></div>'
+    + '<div><label>Role</label><select id="af-role"><option value="agent"'+(a&&a.role==="agent"?" selected":"")+'>Agent</option><option value="manager"'+(a&&a.role==="manager"?" selected":"")+'>Manager (view-only — can check all agents, cannot change anything)</option><option value="admin"'+(a&&a.role==="admin"?" selected":"")+'>Admin</option></select></div>'
     + '<div><label>PIN '+(isEdit? '<span style="font-weight:400;text-transform:none;letter-spacing:0">(leave blank to keep current PIN)</span>' : '<span style="font-weight:400">* required</span>')+'</label><input id="af-pin" type="password" autocomplete="new-password" placeholder="'+(isEdit? "Leave blank to keep current PIN" : "At least 4 characters")+'"><p class="muted" style="margin:.35rem 0 0;font-size:.8rem">'+(isEdit? (a.pin? "A PIN is currently set for this account. Enter a new one only if you want to change it." : "No PIN is set yet — enter one (at least 4 characters).") : "Password-style PIN, at least 4 characters. This is the PIN used at sign-in.")+'</p></div>'
     + '</div><div id="af-err"></div>'
     + '<div class="btn-row" style="margin-top:1rem"><button class="primary" onclick="saveAgent(\''+(a?a.id:"")+'\')">Save account</button><button class="ghost" onclick="closeModal()">Cancel</button></div>');
 }
 function saveAgent(id){
+  if(!needAdmin()) return;
   var name = document.getElementById("af-name").value.trim();
   var team = document.getElementById("af-team").value.trim() || "General";
   var ext = document.getElementById("af-ext").value.trim();
@@ -1160,15 +1227,18 @@ function saveAgent(id){
   closeModal(); render();
 }
 function toggleAgentActive(id){
+  if(!needAdmin()) return;
   var a = agentById(id); a.active = !a.active;
   logActivity(a.name, a.active? "Account activated":"Account deactivated", "By "+state.user.name);
   render();
 }
 function deleteAgent(id){
+  if(!needAdmin()) return;
   var a = agentById(id);
   openModal('<h2>Delete '+esc(a.name)+'?</h2><p class="sub">The account will be removed. Their past calls and shifts stay in the reports.</p><div class="btn-row"><button class="danger" onclick="confirmDeleteAgent(\''+id+'\')">Delete account</button><button class="ghost" onclick="closeModal()">Cancel</button></div>');
 }
 function confirmDeleteAgent(id){
+  if(!needAdmin()) return;
   var a = agentById(id);
   state.agents = state.agents.filter(function(x){return x.id!==id;});
   logActivity(a.name,"Account deleted","By "+state.user.name);
@@ -1186,13 +1256,14 @@ function vAttendance(){
       + '<td>'+fmtDate(sh.start)+'</td><td>'+fmtTime(sh.start)+(late?' <span class="pill red">Late</span>':"")+'</td>'
       + '<td>'+(sh.end? fmtTime(sh.end)+(early?' <span class="pill amber">Early leave</span>':"") : '<span class="pill green">Active</span>')+'</td>'
       + '<td class="mono">'+durShort(total)+'</td><td class="mono">'+durShort(brk)+'</td><td class="mono">'+durShort(Math.max(0,total-brk))+'</td>'
-      + '<td><button class="small" onclick="openCorrectShift(\''+sh.id+'\')">Correct</button></td></tr>';
+      + '<td>'+(isAdmin()? '<button class="small" onclick="openCorrectShift(\''+sh.id+'\')">Correct</button>' : '<span class="muted">View-only</span>')+'</td></tr>';
   }).join("");
   var notStarted = agentsOnly().filter(function(a){ return a.active && !a.shiftId && !state.shifts.some(function(s){return s.agentId===a.id && s.start>=todayStart();}); });
   return (notStarted.length? '<div class="panel"><h2>Not started today</h2>'+notStarted.map(function(a){return '<div class="alert warn"><div><b>'+esc(a.name)+'</b> ('+esc(a.team)+') has not started a shift today.</div></div>';}).join("")+'</div>' : "")
     + '<div class="panel"><h2>Shifts</h2><div class="table-scroll"><table><tr><th>Agent</th><th>Date</th><th>Start</th><th>End</th><th>Total</th><th>Breaks</th><th>Productive</th><th></th></tr>'+rows+'</table></div></div>';
 }
 function openCorrectShift(id){
+  if(!needAdmin()) return;
   var sh = state.shifts.filter(function(s){return s.id===id;})[0]; if(!sh) return;
   function toLocal(t){ if(!t) return ""; var d=new Date(t); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
   openModal('<h2>Correct shift — '+esc(sh.agent)+'</h2><p class="sub">Corrections are recorded in the activity log with your name and the reason.</p>'
@@ -1202,6 +1273,7 @@ function openCorrectShift(id){
     + '<div class="btn-row" style="margin-top:1rem"><button class="primary" onclick="saveCorrectShift(\''+id+'\')">Save correction</button><button class="ghost" onclick="closeModal()">Cancel</button></div>');
 }
 function saveCorrectShift(id){
+  if(!needAdmin()) return;
   var sh = state.shifts.filter(function(s){return s.id===id;})[0];
   var ns = document.getElementById("cs-start").value, ne = document.getElementById("cs-end").value;
   var reason = document.getElementById("cs-reason").value.trim() || "No reason given";
@@ -1252,6 +1324,7 @@ function vBreaksAdmin(){
     + '<label class="switch"><input type="checkbox" id="set-approval" '+(state.settings.requireBreakApproval?"checked":"")+' onchange="toggleRequireApproval(this.checked)" style="width:18px;height:18px"> Require admin approval before an agent\'s break starts</label></div></div>';
 }
 function saveLimits(){
+  if(!needAdmin()) return;
   BREAK_TYPES.forEach(function(t){
     var v = parseInt(document.getElementById("lim-"+t.name).value,10);
     if(v>0) state.settings.breakLimits[t.name]=v;
@@ -1259,8 +1332,8 @@ function saveLimits(){
   logActivity(state.user.name,"Break limits updated", BREAK_TYPES.map(function(t){return t.name+" "+state.settings.breakLimits[t.name]+"m";}).join(", "));
   toast("Break limits saved"); render();
 }
-function toggleAgentEdits(on){ state.settings.allowAgentEditCalls = on; persistShared(); toast(on? "Agents can edit their call records" : "Agents can no longer edit call records"); }
-function toggleRequireApproval(on){ state.settings.requireBreakApproval = on; logActivity(state.user.name,"Break approval setting", on? "Break approval is now required" : "Break approval is no longer required"); toast(on? "Agents must request breaks for approval" : "Agents can start breaks right away"); render(); }
+function toggleAgentEdits(on){ if(!isAdmin()) return; state.settings.allowAgentEditCalls = on; persistShared(); toast(on? "Agents can edit their call records" : "Agents can no longer edit call records"); }
+function toggleRequireApproval(on){ if(!isAdmin()) return; state.settings.requireBreakApproval = on; logActivity(state.user.name,"Break approval setting", on? "Break approval is now required" : "Break approval is no longer required"); toast(on? "Agents must request breaks for approval" : "Agents can start breaks right away"); render(); }
 
 /* ---------- Calls admin ---------- */
 function callRow(c, showAgent){
@@ -1270,7 +1343,7 @@ function callRow(c, showAgent){
     + '<td><span class="pill blue">'+esc(c.disposition)+'</span></td>'
     + '<td class="mono">'+dur(c.durMs)+'</td>'
     + '<td>'+esc(c.notes||"")+(c.followUp? '<br><span class="muted">Follow-up: '+fmtDate(c.followUp)+'</span>' : "")+'</td>'
-    + '<td><div class="btn-row"><button class="small" onclick="openCallForm(\''+c.id+'\')">Edit</button><button class="small danger" onclick="deleteCall(\''+c.id+'\')">Delete</button></div></td></tr>';
+    + '<td>'+(isManager()? '<span class="muted">View-only</span>' : '<div class="btn-row"><button class="small" onclick="openCallForm(\''+c.id+'\')">Edit</button><button class="small danger" onclick="deleteCall(\''+c.id+'\')">Delete</button></div>')+'</td></tr>';
 }
 function vCallsAdmin(){
   var ags = agentsOnly();
@@ -1282,12 +1355,13 @@ function vCallsAdmin(){
   var rows = list.slice(0,60).map(function(c){return callRow(c,true);}).join("") || '<tr><td colspan="7" class="muted">No calls match.</td></tr>';
   return '<div class="panel"><div class="form-grid" style="margin-bottom:1rem"><div><label>Agent</label><select onchange="state.callFilterAgent=this.value;render()">'+opts+'</select></div>'
     + '<div><label>Search contact, phone or disposition</label><input value="'+esc(state.callSearch)+'" oninput="state.callSearch=this.value;refreshCallTable()" placeholder="Search…"></div>'
-    + '<div><label>&nbsp;</label><button class="primary" onclick="openCallForm(null)">+ Log a call</button></div></div>'
+    + '<div><label>&nbsp;</label>'+(isManager()? '<span class="muted">View-only — managers cannot log calls.</span>' : '<button class="primary" onclick="openCallForm(null)">+ Log a call</button>')+'</div></div>'
     + '<div id="call-table"><div class="table-scroll"><table><tr><th>Agent</th><th>Date & time</th><th>Contact</th><th>Disposition</th><th>Duration</th><th>Notes</th><th></th></tr>'+rows+'</table></div>'
     + '<p class="muted">Showing '+Math.min(60,list.length)+' of '+list.length+' calls.</p></div></div>';
 }
 function refreshCallTable(){ var v=state.view; render(); var inp=document.querySelector('input[oninput]'); if(inp){ inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);} }
 function deleteCall(id){
+  if(!needAdmin()) return;
   var c = state.calls.filter(function(x){return x.id===id;})[0]; if(!c) return;
   state.calls = state.calls.filter(function(x){return x.id!==id;});
   logActivity(state.user.name,"Call record deleted", c.agent+" → "+c.contact+" ("+c.disposition+")");
@@ -1296,6 +1370,7 @@ function deleteCall(id){
 
 /* ---------- Call form (shared admin/agent) ---------- */
 function openCallForm(id){
+  if(isManager()){ toast("Managers have view-only access — you cannot log or edit calls."); return; }
   var c = id? state.calls.filter(function(x){return x.id===id;})[0] : null;
   if(c && !isAdmin() && !state.settings.allowAgentEditCalls){ toast("Your admin has disabled editing submitted calls."); return; }
   if(c && !isAdmin() && c.agent!==state.user.name){ toast("You can only edit your own calls."); return; }
@@ -1319,6 +1394,7 @@ function openCallForm(id){
     + '<div class="btn-row" style="margin-top:1rem"><button class="primary" onclick="saveCall(\''+(c?c.id:"")+'\')">Save call</button><button class="ghost" onclick="closeModal()">Cancel</button></div>');
 }
 function saveCall(id){
+  if(isManager()) return;
   var err = document.getElementById("cf-err");
   function fail(m){ err.innerHTML='<div class="error">'+esc(m)+'</div>'; }
   var disp = document.getElementById("cf-disp").value;
@@ -1362,6 +1438,7 @@ function vDispositions(){
     + '<div class="table-scroll"><table><tr><th>Name</th><th>Category</th><th>Calls today</th><th>Calls all time</th><th>Status</th><th></th></tr>'+rows+'</table></div></div>';
 }
 function openDispForm(id){
+  if(!needAdmin()) return;
   var d = id? state.dispositions.filter(function(x){return x.id===id;})[0] : null;
   var cats = ["Positive","Neutral","Negative","No Contact"];
   openModal('<h2>'+(d?"Edit disposition":"Add disposition")+'</h2><div class="form-grid">'
@@ -1370,6 +1447,7 @@ function openDispForm(id){
     + '<div class="btn-row" style="margin-top:1rem"><button class="primary" onclick="saveDisp(\''+(d?d.id:"")+'\')">Save</button><button class="ghost" onclick="closeModal()">Cancel</button></div>');
 }
 function saveDisp(id){
+  if(!needAdmin()) return;
   var name = document.getElementById("df-name").value.trim(); if(!name){ toast("Name is required"); return; }
   var cat = document.getElementById("df-cat").value;
   if(id){ var d = state.dispositions.filter(function(x){return x.id===id;})[0]; var old=d.name; d.name=name; d.category=cat;
@@ -1378,8 +1456,9 @@ function saveDisp(id){
   } else { state.dispositions.push({id:uid(), name:name, category:cat, active:true}); logActivity(state.user.name,"Disposition added", name+" ("+cat+")"); }
   closeModal(); toast("Disposition saved"); render();
 }
-function toggleDisp(id){ var d=state.dispositions.filter(function(x){return x.id===id;})[0]; d.active=!d.active; render(); }
+function toggleDisp(id){ if(!needAdmin()) return; var d=state.dispositions.filter(function(x){return x.id===id;})[0]; d.active=!d.active; render(); }
 function deleteDisp(id){
+  if(!needAdmin()) return;
   var d = state.dispositions.filter(function(x){return x.id===id;})[0];
   state.dispositions = state.dispositions.filter(function(x){return x.id!==id;});
   logActivity(state.user.name,"Disposition deleted", d.name);
