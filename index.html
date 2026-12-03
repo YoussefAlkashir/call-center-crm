@@ -258,6 +258,10 @@ var I18N = {
   "Agent declined the screen request.": "رفض الوكيل طلب مشاهدة الشاشة",
   "No answer from the agent. They may be on the old version or did not accept.": "لا يوجد رد من الوكيل. قد يكون على النسخة القديمة أو لم يقبل",
   "Stream ended.": "انتهى البث",
+  "Connection": "الاتصال",
+  "Track": "المسار",
+  "No picture yet": "لا توجد صورة بعد",
+  "Track disabled": "المسار معطل",
   "Agents & Accounts": "الوكلاء والحسابات",
   "Attendance": "الحضور",
   "Breaks & Prayer": "الاستراحات والصلاة",
@@ -1720,7 +1724,7 @@ function watchBtnHtml(a){
 }
 function restoreWatchVideo(){
   var v = document.querySelector("[data-watch-video]");
-  if(v && window._watchStream && v.srcObject!==window._watchStream){ v.srcObject = window._watchStream; v.play().catch(function(){}); }
+  if(v && window._watchStream){ if(v.srcObject!==window._watchStream){ v.srcObject = window._watchStream; } v.muted = true; v.play().catch(function(){}); }
 }
 function stopWatchLocal(){
   if(window._watchAnswerTimer){ clearTimeout(window._watchAnswerTimer); window._watchAnswerTimer=null; }
@@ -1886,7 +1890,10 @@ function vMonitor(){
   var watchPanel = "";
   if(window._watchStream && window._watchAgent){
     var wa = agentById(window._watchAgent);
-    watchPanel = '<div class="panel"><h2 style="margin-top:0">'+t("Live screen")+' - '+esc(wa? wa.name : "")+'</h2><video data-watch-video autoplay playsinline muted style="width:100%;border-radius:.6rem;background:#000;max-height:60vh"></video><div class="btn-row" style="margin-top:.6rem"><button class="danger" onclick="endWatch()">'+t("Stop watching")+'</button></div></div>';
+    var wpc = window._watchPC;
+    var wtr = window._watchStream.getVideoTracks()[0];
+    var wstatus = t("Connection")+": "+(wpc? wpc.connectionState : "?")+" | "+t("Track")+": "+(wtr? wtr.readyState : "?")+(wtr && wtr.muted? " - "+t("No picture yet") : "")+(wtr && !wtr.enabled? " - "+t("Track disabled") : "");
+    watchPanel = '<div class="panel"><h2 style="margin-top:0">'+t("Live screen")+' - '+esc(wa? wa.name : "")+'</h2><video data-watch-video autoplay playsinline muted style="width:100%;border-radius:.6rem;background:#000;max-height:60vh;min-height:240px;object-fit:contain"></video><div class="tm" style="margin-top:.5rem">'+esc(wstatus)+'</div><div class="btn-row" style="margin-top:.6rem"><button class="danger" onclick="endWatch()">'+t("Stop watching")+'</button></div></div>';
   }
   return watchPanel + '<div class="cards">'
     + statCard(signedIn+" / "+ags.length, t("Signed in today"))
