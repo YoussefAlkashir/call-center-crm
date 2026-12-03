@@ -658,7 +658,16 @@ var I18N = {
   "All agents": "كل الوكلاء",
   "Editing off": "التعديل معطّل",
   "Manager (view-only — can check all agents, cannot change anything)": "مدير (عرض فقط — يمكنه متابعة كل الوكلاء ولا يمكنه تغيير أي شيء)",
-  "Follow-up:": "متابعة:"
+  "Follow-up:": "متابعة:",
+  /* Reset activity */
+  "Start fresh": "البدء من جديد",
+  "Clear all calls, shifts, breaks and the activity log on every device. Accounts, PINs, settings and dispositions are kept.": "امسح جميع المكالمات والمناوبات والاستراحات وسجل النشاط على كل الأجهزة. وستبقى الحسابات وأرقام التعريف الشخصية والإعدادات والتصنيفات كما هي.",
+  "Clear all activity…": "مسح كل النشاط…",
+  "Clear activity — start fresh?": "مسح النشاط — البدء من جديد؟",
+  "This wipes all calls, shifts, breaks and the activity log on every device, and sets every agent to Offline. Accounts, PINs, settings and dispositions stay exactly as they are.": "سيؤدي هذا إلى مسح جميع المكالمات والمناوبات والاستراحات وسجل النشاط على كل الأجهزة، وتعيين حالة جميع الوكلاء إلى غير متصل. وستبقى الحسابات وأرقام التعريف الشخصية والإعدادات والتصنيفات كما هي تماماً.",
+  "Yes, clear all activity": "نعم، امسح كل النشاط",
+  "Activity cleared": "تم مسح النشاط",
+  "Activity cleared on all devices.": "تم مسح النشاط على جميع الأجهزة."
 };
 function currentLang(){ try{ var l = localStorage.getItem(LANG_KEY); if(l==="ar"||l==="en") return l; }catch(e){} return "en"; }
 function t(s){ if(currentLang()==="ar" && I18N[s]) return I18N[s]; return s; }
@@ -1172,6 +1181,22 @@ function isAdmin(){ return state.user && state.user.role==="admin"; }
 function isManager(){ return state.user && state.user.role==="manager"; }
 /* Managers can see everything about agents but change nothing. Every admin-only action below calls needAdmin() first. */
 function needAdmin(){ if(isAdmin()) return true; toast(t("Managers have view-only access — this action needs an admin.")); return false; }
+/* Reset activity (admin only): wipes calls, shifts, breaks, activity log and
+   status log on every device via the cloud sync; accounts, PINs, settings
+   and dispositions are kept. */
+function askResetActivity(){
+  if(!needAdmin()) return;
+  openModal('<h2>'+t("Clear activity — start fresh?")+'</h2>'
+    + '<p class="sub">'+t("This wipes all calls, shifts, breaks and the activity log on every device, and sets every agent to Offline. Accounts, PINs, settings and dispositions stay exactly as they are.")+'</p>'
+    + '<div class="btn-row"><button class="danger" onclick="confirmResetActivity()">'+t("Yes, clear all activity")+'</button><button class="ghost" onclick="closeModal()">'+t("Cancel")+'</button></div>');
+}
+function confirmResetActivity(){
+  if(!needAdmin()) return;
+  state.calls = []; state.shifts = []; state.breaks = []; state.activity = []; state.statusLog = [];
+  state.agents.forEach(function(a){ a.status = "Offline"; a.statusSince = now(); a.shiftId = null; a.breakId = null; });
+  logActivity("System", "Activity cleared", "Calls, shifts, breaks and activity log cleared by "+state.user.name+". Accounts, PINs and settings kept.");
+  closeModal(); persistShared(); render(); toast(t("Activity cleared on all devices."));
+}
 function todayStart(){ var d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
 function callsToday(agentName){ return state.calls.filter(function(c){ return c.start>=todayStart() && (!agentName || c.agent===agentName); }); }
 function breakElapsed(b){
@@ -1249,8 +1274,8 @@ function renderSignIn(err, keepPin){
   var cards = visibleAgents.map(function(a){
     return '<button class="profile-card'+(selectedProfile===a.id?" selected":"")+'" onclick="selectProfile(\''+a.id+'\')">'
       + '<span class="avatar'+(a.role==="admin"?" admin":"")+'">'+esc(initials(a.name))+'</span>'
-      + '<span><span class="pname">'+esc(a.name)+(a.active?"":" (deactivated)")+'</span><br>'
-      + '<span class="pmeta">'+esc(a.role==="admin"?"Administrator":(a.role==="manager"?"Manager · View-only":a.team+" · Agent"))+'</span><br>'
+      + '<span><span class="pname">'+esc(a.name)+(a.active?"":t(" (deactivated)"))+'</span><br>'
+      + '<span class="pmeta">'+esc(a.role==="admin"?"Administrator":(a.role==="manager"?"Manager · View-only":a.team+" · "+t("Agent")))+'</span><br>'
       + statusPill(a.status)+'</span></button>';
   }).join("");
   if(!cards) cards = '<div class="empty" style="grid-column:1/-1">No '+(roleFilter==="admin"?"admin":(roleFilter==="manager"?"manager":"agent"))+' accounts found.</div>';
@@ -1403,7 +1428,7 @@ function render(){
   document.getElementById("app").innerHTML =
     '<div class="shell"><aside class="sidebar">'
     + '<div class="brand"><span class="mark">'+icon(ICONS.headset)+'</span>Call Center CRM</div>'
-    + '<div class="who"><div class="n">'+esc(state.user.name)+'</div><div class="r">'+(isAdmin()?"Administrator":(isManager()?"Manager · View-only":"Agent · "+esc(state.user.team)))+'</div><div style="margin-top:.4rem">'+statusPill(state.user.status)+'</div><div style="margin-top:.55rem">'+syncPillHtml()+'</div><div class="muted" style="margin-top:.4rem;font-size:.76rem">'+(isManager()?"View-only — you can check every agent but cannot change anything":"Shared with the "+(isAdmin()?"Agent":"Admin")+" shortcut on any device · Local copy kept on this device")+'</div></div>'
+    + '<div class="who"><div class="n">'+esc(state.user.name)+'</div><div class="r">'+(isAdmin()?"Administrator":(isManager()?"Manager · View-only":t("Agent")+" · "+esc(state.user.team)))+'</div><div style="margin-top:.4rem">'+statusPill(state.user.status)+'</div><div style="margin-top:.55rem">'+syncPillHtml()+'</div><div class="muted" style="margin-top:.4rem;font-size:.76rem">'+(isManager()?"View-only — you can check every agent but cannot change anything":t("Shared with the "+(isAdmin()?"Agent":"Admin")+" shortcut on any device · Local copy kept on this device"))+'</div></div>'
     + navHtml
     + '<div class="side-foot"><button class="navbtn" onclick="doLogout()">'+icon(ICONS.logout)+t("Sign out")+'</button></div>'
     + '</aside><div><div class="mobile-nav">'+mobileHtml+'</div>'
@@ -1573,29 +1598,29 @@ function vOverview(){
   var alerts = [];
   ags.forEach(function(a){
     var sh = activeShift(a);
-    if(!sh && a.active) alerts.push({cls:"warn", html:"<b>"+esc(a.name)+"</b> has not started a shift yet today."});
-    if(sh && sh.start > sh.scheduledStart + 10*60000) alerts.push({cls:"warn", html:"<b>"+esc(a.name)+"</b> arrived late — started "+fmtTime(sh.start)+" (scheduled "+fmtTime(sh.scheduledStart)+")."});
+    if(!sh && a.active) alerts.push({cls:"warn", html:"<b>"+esc(a.name)+"</b> "+t("has not started a shift yet today.")});
+    if(sh && sh.start > sh.scheduledStart + 10*60000) alerts.push({cls:"warn", html:"<b>"+esc(a.name)+"</b> "+t("arrived late — started")+" "+fmtTime(sh.start)+" ("+t("scheduled")+" "+fmtTime(sh.scheduledStart)+")."});
   });
   state.breaks.filter(function(b){return b.status==="requested";}).forEach(function(b){
-    alerts.push({cls:"info", html:"<b>"+esc(b.agent)+"</b> requested a "+esc(t(b.type))+" "+durShort(now()-b.requestedAt)+" ago."+(isAdmin()? " <button class='small primary' onclick=\"approveBreak('"+b.id+"')\">Approve</button> <button class='small' onclick=\"denyBreak('"+b.id+"')\">Deny</button>" : " (waiting for admin approval)")});
+    alerts.push({cls:"info", html:"<b>"+esc(b.agent)+"</b> "+t("requested a")+" "+esc(t(b.type))+" "+t("ago")+" "+durShort(now()-b.requestedAt)+(isAdmin()? " <button class='small primary' onclick=\"approveBreak('"+b.id+"')\">Approve</button> <button class='small' onclick=\"denyBreak('"+b.id+"')\">Deny</button>" : " "+t("(waiting for admin approval)"))});
   });
   state.breaks.filter(function(b){return b.status==="active";}).forEach(function(b){
     var lim = state.settings.breakLimits[b.type]||15;
-    if(breakElapsed(b) > lim*60000) alerts.push({cls:"bad", html:"<b>"+esc(b.agent)+"</b> is over the "+esc(t(b.type))+" limit ("+lim+" min) — on break for "+durShort(breakElapsed(b))+"."});
+    if(breakElapsed(b) > lim*60000) alerts.push({cls:"bad", html:"<b>"+esc(b.agent)+"</b> "+t("is over the")+" "+esc(t(b.type))+" "+t("limit")+" ("+lim+" "+t("min")+") — "+t("on break for")+" "+durShort(breakElapsed(b))+"."});
   });
   var topDisp = state.dispositions.map(function(d){ return {name:d.name, n:dispCount(d.name, todayStart())}; })
     .filter(function(x){return x.n>0;}).sort(function(a,b){return b.n-a.n;}).slice(0,6);
   var maxD = topDisp.length? topDisp[0].n : 1;
   var dispHtml = topDisp.map(function(x){
-    return '<div style="margin-bottom:.55rem"><div style="display:flex;justify-content:space-between;font-size:.88rem"><span>'+esc(x.name)+'</span><b>'+x.n+'</b></div><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(x.n/maxD*100)+'%"></div></div></div>';
+    return '<div style="margin-bottom:.55rem"><div style="display:flex;justify-content:space-between;font-size:.88rem"><span>'+esc(t(x.name))+'</span><b>'+x.n+'</b></div><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(x.n/maxD*100)+'%"></div></div></div>';
   }).join("") || '<p class="muted">No calls logged yet today.</p>';
   var recent = state.calls.slice(0,6).map(function(c){
     return '<tr><td>'+fmtTime(c.start)+'</td><td><b>'+esc(c.agent)+'</b></td><td>'+esc(c.contact)+'</td><td>'+esc(t(c.disposition))+'</td><td class="mono">'+dur(c.durMs)+'</td></tr>';
   }).join("");
   return '<div class="cards">'
-    + statCard(onShift+" / "+ags.length, "Agents on shift", onBreak+" currently on a break")
-    + statCard(tc.length, "Calls today", answered+" reached a contact")
-    + statCard(sales, "Sales closed today", tc.length? Math.round(sales/tc.length*100)+"% of today's calls" : "")
+    + statCard(onShift+" / "+ags.length, "Agents on shift", onBreak+" "+t("currently on a break"))
+    + statCard(tc.length, "Calls today", answered+" "+t("reached a contact"))
+    + statCard(sales, "Sales closed today", tc.length? Math.round(sales/tc.length*100)+t("% of today's calls") : "")
     + statCard(alerts.length, "Open alerts", alerts.length? "Needs attention" : "All clear")
     + '</div>'
     + (alerts.length? '<div class="panel"><h2>Alerts</h2>'+alerts.map(function(a){return '<div class="alert '+a.cls+'"><div>'+a.html+'</div></div>';}).join("")+'</div>' : "")
@@ -1618,7 +1643,7 @@ function vFloor(){
       + '<div style="margin-top:.6rem" class="tm">In this status for <span class="mono" data-tick-status="'+a.id+'">'+dur(now()-a.statusSince)+'</span></div>'
       + (sh? '<div class="big-timer" data-tick-shift="'+a.id+'">'+dur(now()-sh.start)+'</div><div class="tm">Shift started '+fmtTime(sh.start)+' · Breaks today '+durShort(shiftBreakMs(sh))+'</div>'
            : '<div class="tm" style="margin-top:.3rem">No active shift</div>')
-      + (b && b.status==="active"? '<div class="tm">On '+esc(t(b.type))+' for <span class="mono" data-tick-break="'+b.id+'">'+dur(breakElapsed(b))+'</span> · <span data-tick-breakleft="'+b.id+'"></span></div>' : "")
+      + (b && b.status==="active"? '<div class="tm">'+t("On")+' '+esc(t(b.type))+' '+t("for")+' <span class="mono" data-tick-break="'+b.id+'">'+dur(breakElapsed(b))+'</span> · <span data-tick-breakleft="'+b.id+'"></span></div>' : "")
       + breakCtl
       + (isManager()
         ? '<p class="muted" style="margin-top:.7rem">View-only — managers cannot change statuses, shifts or breaks.</p></div>'
@@ -1635,8 +1660,8 @@ function endShiftAdmin(id){ if(!needAdmin()) return; endShiftFor(agentById(id), 
 function openBreakStart(agentId){
   if(!needAdmin()) return;
   var a = agentById(agentId);
-  var btns = BREAK_TYPES.map(function(t){ return '<button style="width:100%;margin-bottom:.5rem" onclick="closeModal();startBreakAdmin(\''+agentId+'\',\''+esc(t.name)+'\')">'+esc(t.name)+' <span class="muted">(max '+state.settings.breakLimits[t.name]+' min)</span></button>'; }).join("");
-  openModal('<h2>Start a break for '+esc(a.name)+'</h2><p class="sub">The break timer starts immediately.</p>'+btns+'<button class="ghost" onclick="closeModal()">Cancel</button>');
+  var btns = BREAK_TYPES.map(function(bt){ return '<button style="width:100%;margin-bottom:.5rem" onclick="closeModal();startBreakAdmin(\''+agentId+'\',\''+esc(bt.name)+'\')">'+esc(t(bt.name))+' <span class="muted">('+t("max")+' '+state.settings.breakLimits[bt.name]+' '+t("min")+')</span></button>'; }).join("");
+  openModal('<h2>'+t("Start a break for")+' '+esc(a.name)+'</h2><p class="sub">'+t("The break timer starts immediately.")+'</p>'+btns+'<button class="ghost" onclick="closeModal()">Cancel</button>');
 }
 function startBreakAdmin(id, type){ if(!needAdmin()) return; startBreakFor(agentById(id), type, true); }
 
@@ -1653,7 +1678,7 @@ function vAgents(){
       + (a.id!==state.user.id? '<button class="small" onclick="toggleAgentActive(\''+a.id+'\')">'+(a.active?"Deactivate":"Activate")+'</button><button class="small danger" onclick="deleteAgent(\''+a.id+'\')">Delete</button>' : "")
       + '</div></td></tr>';
   }).join("");
-  return '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem"><h2 style="margin:0">Accounts ('+state.agents.length+')</h2><button class="primary" onclick="openAgentForm(null)">+ Add account</button></div>'
+  return '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem"><h2 style="margin:0">'+t("Accounts (")+state.agents.length+')</h2><button class="primary" onclick="openAgentForm(null)">+ Add account</button></div>'
     + '<p class="muted">Each account signs in with the PIN set in Edit. The PIN is never the extension. Extension is optional and is not shown on the sign-in screen.</p>'
     + '<div class="table-scroll"><table><tr><th>Name</th><th>Extension</th><th>PIN</th><th>Status</th><th>Shift start</th><th>Calls today</th><th>Account</th><th></th></tr>'+rows+'</table></div></div>';
 }
@@ -1661,7 +1686,7 @@ function openAgentForm(id){
   if(!needAdmin()) return;
   var a = id? agentById(id) : null;
   var isEdit = !!a;
-  openModal('<h2>'+(a? "Edit account" : "Add account")+'</h2><p class="sub">'+(isEdit? "Set a new PIN below, or leave the PIN blank to keep the current PIN. The PIN is what this account uses to sign in — it is not the extension." : "A PIN is required for the new account. The account will use this PIN to sign in — it is not the extension.")+' Extension is optional.</p>'
+  openModal('<h2>'+(a? t("Edit account") : t("Add account"))+'</h2><p class="sub">'+t(isEdit? "Set a new PIN below, or leave the PIN blank to keep the current PIN. The PIN is what this account uses to sign in — it is not the extension." : "A PIN is required for the new account. The account will use this PIN to sign in — it is not the extension.")+" "+t("Extension is optional.")+'</p>'
     + '<div class="form-grid">'
     + '<div><label>Full name</label><input id="af-name" value="'+(a?esc(a.name):"")+'"></div>'
     + '<div><label>Team</label><input id="af-team" value="'+(a?esc(a.team):"")+'" placeholder="Sales, Support…"></div>'
@@ -1709,7 +1734,7 @@ function toggleAgentActive(id){
 function deleteAgent(id){
   if(!needAdmin()) return;
   var a = agentById(id);
-  openModal('<h2>Delete '+esc(a.name)+'?</h2><p class="sub">The account will be removed. Their past calls and shifts stay in the reports.</p><div class="btn-row"><button class="danger" onclick="confirmDeleteAgent(\''+id+'\')">Delete account</button><button class="ghost" onclick="closeModal()">Cancel</button></div>');
+  openModal('<h2>'+t("Delete")+' '+esc(a.name)+'?</h2><p class="sub">'+t("The account will be removed. Their past calls and shifts stay in the reports.")+'</p><div class="btn-row"><button class="danger" onclick="confirmDeleteAgent(\''+id+'\')">Delete account</button><button class="ghost" onclick="closeModal()">Cancel</button></div>');
 }
 function confirmDeleteAgent(id){
   if(!needAdmin()) return;
@@ -1733,14 +1758,14 @@ function vAttendance(){
       + '<td>'+(isAdmin()? '<button class="small" onclick="openCorrectShift(\''+sh.id+'\')">Correct</button>' : '<span class="muted">View-only</span>')+'</td></tr>';
   }).join("");
   var notStarted = agentsOnly().filter(function(a){ return a.active && !a.shiftId && !state.shifts.some(function(s){return s.agentId===a.id && s.start>=todayStart();}); });
-  return (notStarted.length? '<div class="panel"><h2>Not started today</h2>'+notStarted.map(function(a){return '<div class="alert warn"><div><b>'+esc(a.name)+'</b> ('+esc(a.team)+') has not started a shift today.</div></div>';}).join("")+'</div>' : "")
+  return (notStarted.length? '<div class="panel"><h2>Not started today</h2>'+notStarted.map(function(a){return '<div class="alert warn"><div><b>'+esc(a.name)+'</b> ('+esc(a.team)+') '+t("has not started a shift today.")+'</div></div>';}).join("")+'</div>' : "")
     + '<div class="panel"><h2>Shifts</h2><div class="table-scroll"><table><tr><th>Agent</th><th>Date</th><th>Start</th><th>End</th><th>Total</th><th>Breaks</th><th>Productive</th><th></th></tr>'+rows+'</table></div></div>';
 }
 function openCorrectShift(id){
   if(!needAdmin()) return;
   var sh = state.shifts.filter(function(s){return s.id===id;})[0]; if(!sh) return;
   function toLocal(t){ if(!t) return ""; var d=new Date(t); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
-  openModal('<h2>Correct shift — '+esc(sh.agent)+'</h2><p class="sub">Corrections are recorded in the activity log with your name and the reason.</p>'
+  openModal('<h2>'+t("Correct shift —")+' '+esc(sh.agent)+'</h2><p class="sub">'+t("Corrections are recorded in the activity log with your name and the reason.")+'</p>'
     + '<div class="form-grid"><div><label>Start</label><input id="cs-start" type="datetime-local" value="'+toLocal(sh.start)+'"></div>'
     + '<div><label>End (blank = still active)</label><input id="cs-end" type="datetime-local" value="'+toLocal(sh.end)+'"></div>'
     + '<div class="full"><label>Reason for correction</label><input id="cs-reason" placeholder="e.g. Agent forgot to clock in"></div></div>'
@@ -1767,22 +1792,22 @@ function vBreaksAdmin(){
   var active = state.breaks.filter(function(b){return b.status==="active";});
   var history = state.breaks.filter(function(b){return b.status==="ended"||b.status==="denied";}).slice(0,15);
   var pendHtml = pending.length? pending.map(function(b){
-    return '<div class="alert info"><div><b>'+esc(b.agent)+'</b> requested a <b>'+esc(t(b.type))+'</b> '+durShort(now()-b.requestedAt)+' ago.</div></div>'
+    return '<div class="alert info"><div><b>'+esc(b.agent)+'</b> '+t("requested a")+' <b>'+esc(t(b.type))+'</b> '+t("ago")+' '+durShort(now()-b.requestedAt)+'</div></div>'
       + '<div class="btn-row" style="margin:-.2rem 0 .8rem"><button class="small primary" onclick="approveBreak(\''+b.id+'\')">Approve & start</button><button class="small" onclick="denyBreak(\''+b.id+'\')">Deny</button></div>';
   }).join("") : '<p class="muted">No pending requests.</p>';
   var actHtml = active.length? active.map(function(b){
     var lim = state.settings.breakLimits[b.type]||15; var over = breakElapsed(b) > lim*60000;
     return '<tr><td><b>'+esc(b.agent)+'</b></td><td>'+esc(t(b.type))+'</td><td>'+fmtTime(b.start)+'</td>'
       + '<td class="mono"><span data-tick-break="'+b.id+'">'+dur(breakElapsed(b))+'</span></td>'
-      + '<td>'+(over? '<span class="pill red">Over limit ('+lim+'m)</span>' : '<span data-tick-breakleft="'+b.id+'"></span>')+(b.paused?' <span class="pill amber">Paused</span>':"")+'</td>'
+      + '<td>'+(over? '<span class="pill red">'+t("Over limit (")+lim+t("m")+')</span>' : '<span data-tick-breakleft="'+b.id+'"></span>')+(b.paused?' <span class="pill amber">Paused</span>':"")+'</td>'
       + '<td><div class="btn-row">'+(b.paused? '<button class="small" onclick="resumeBreak(\''+b.id+'\')">Resume</button>' : '<button class="small" onclick="pauseBreak(\''+b.id+'\')">Pause</button>')
-      + '<button class="small danger" onclick="endBreak(\''+b.id+'\',true)">End</button></div></td></tr>';
+      + '<button class="small danger" onclick="endBreak(\''+b.id+'\',true)">'+t("End break")+'</button></div></td></tr>';
   }).join("") : '<tr><td colspan="6" class="muted">Nobody is on a break right now.</td></tr>';
   var histHtml = history.map(function(b){
     return '<tr><td>'+esc(b.agent)+'</td><td>'+esc(t(b.type))+'</td><td>'+(b.start? fmtDateTime(b.start):"—")+'</td><td>'+(b.status==="denied"? '<span class="pill red">Denied</span>' : durShort(breakElapsed(b)))+'</td></tr>';
   }).join("");
-  var limitRows = BREAK_TYPES.map(function(t){
-    return '<div><label>'+esc(t.name)+' max (minutes)</label><input type="number" min="1" id="lim-'+esc(t.name)+'" value="'+state.settings.breakLimits[t.name]+'"></div>';
+  var limitRows = BREAK_TYPES.map(function(bt){
+    return '<div><label>'+esc(t(bt.name))+' '+t("max (minutes)")+'</label><input type="number" min="1" id="lim-'+esc(bt.name)+'" value="'+state.settings.breakLimits[bt.name]+'"></div>';
   }).join("");
   var totals = agentsOnly().map(function(a){
     var ms = state.breaks.filter(function(b){return b.agentId===a.id && b.start && b.start>=todayStart() && b.status!=="requested";}).reduce(function(s,b){return s+breakElapsed(b);},0);
@@ -1816,7 +1841,7 @@ function callRow(c, showAgent){
     + '<td>'+esc(c.contact)+'<br><span class="muted mono">'+esc(c.phone)+'</span></td>'
     + '<td><span class="pill blue">'+esc(t(c.disposition))+'</span></td>'
     + '<td class="mono">'+dur(c.durMs)+'</td>'
-    + '<td>'+esc(c.notes||"")+(c.followUp? '<br><span class="muted">Follow-up: '+fmtDate(c.followUp)+'</span>' : "")+'</td>'
+    + '<td>'+esc(c.notes||"")+(c.followUp? '<br><span class="muted">'+t("Follow-up:")+" "+fmtDate(c.followUp)+'</span>' : "")+'</td>'
     + '<td>'+(isManager()? '<span class="muted">View-only</span>' : '<div class="btn-row"><button class="small" onclick="openCallForm(\''+c.id+'\')">Edit</button><button class="small danger" onclick="deleteCall(\''+c.id+'\')">Delete</button></div>')+'</td></tr>';
 }
 function vCallsAdmin(){
@@ -1831,7 +1856,7 @@ function vCallsAdmin(){
     + '<div><label>Search contact, phone or disposition</label><input value="'+esc(state.callSearch)+'" oninput="state.callSearch=this.value;refreshCallTable()" placeholder="Search…"></div>'
     + '<div><label>&nbsp;</label>'+(isManager()? '<span class="muted">View-only — managers cannot log calls.</span>' : '<button class="primary" onclick="openCallForm(null)">+ Log a call</button>')+'</div></div>'
     + '<div id="call-table"><div class="table-scroll"><table><tr><th>Agent</th><th>Date & time</th><th>Contact</th><th>Disposition</th><th>Duration</th><th>Notes</th><th></th></tr>'+rows+'</table></div>'
-    + '<p class="muted">Showing '+Math.min(60,list.length)+' of '+list.length+' calls.</p></div></div>';
+    + '<p class="muted">'+t("Showing")+" "+Math.min(60,list.length)+" "+t("of")+" "+list.length+" "+t("calls.")+'</p></div></div>';
 }
 function refreshCallTable(){ var v=state.view; render(); var inp=document.querySelector('input[oninput]'); if(inp){ inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);} }
 function deleteCall(id){
@@ -1849,13 +1874,13 @@ function openCallForm(id){
   if(c && !isAdmin() && !state.settings.allowAgentEditCalls){ toast(t("Your admin has disabled editing submitted calls.")); return; }
   if(c && !isAdmin() && c.agent!==state.user.name){ toast(t("You can only edit your own calls.")); return; }
   var dispOpts = state.dispositions.filter(function(d){return d.active;}).map(function(d){
-    return '<option value="'+esc(d.name)+'"'+(c&&c.disposition===d.name?" selected":"")+'>'+esc(d.name)+'</option>';
+    return '<option value="'+esc(d.name)+'"'+(c&&c.disposition===d.name?" selected":"")+'>'+esc(t(d.name))+'</option>';
   }).join("");
   var agentField = isAdmin()
     ? '<div><label>Agent</label><select id="cf-agent">'+agentsOnly().map(function(a){return '<option'+(c&&c.agent===a.name?" selected":"")+'>'+esc(a.name)+'</option>';}).join("")+'</select></div>'
     : '<div><label>Agent</label><input value="'+esc(state.user.name)+'" disabled></div>';
   function toLocal(t){ var d=new Date(t); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
-  openModal('<h2>'+(c? "Edit call" : "Log a call")+'</h2><p class="sub">A disposition is required — the call cannot be saved without one.</p>'
+  openModal('<h2>'+(c? t("Edit call") : t("Log a call"))+'</h2><p class="sub">'+t("A disposition is required — the call cannot be saved without one.")+'</p>'
     + '<div class="form-grid">'+agentField
     + '<div><label>Contact name</label><input id="cf-contact" value="'+(c?esc(c.contact):"")+'"></div>'
     + '<div><label>Contact phone</label><input id="cf-phone" value="'+(c?esc(c.phone):"")+'"></div>'
@@ -1900,7 +1925,7 @@ function saveCall(id){
 /* ---------- Dispositions ---------- */
 function vDispositions(){
   var rows = state.dispositions.map(function(d){
-    return '<tr><td><b>'+esc(d.name)+'</b></td><td><span class="pill gray">'+esc(d.category)+'</span></td>'
+    return '<tr><td><b>'+esc(t(d.name))+'</b></td><td><span class="pill gray">'+esc(t(d.category))+'</span></td>'
       + '<td>'+dispCount(d.name, todayStart())+'</td><td>'+dispCount(d.name)+'</td>'
       + '<td>'+(d.active? '<span class="pill green">Active</span>' : '<span class="pill red">Inactive</span>')+'</td>'
       + '<td><div class="btn-row"><button class="small" onclick="openDispForm(\''+d.id+'\')">Edit</button>'
@@ -1915,9 +1940,9 @@ function openDispForm(id){
   if(!needAdmin()) return;
   var d = id? state.dispositions.filter(function(x){return x.id===id;})[0] : null;
   var cats = ["Positive","Neutral","Negative","No Contact"];
-  openModal('<h2>'+(d?"Edit disposition":"Add disposition")+'</h2><div class="form-grid">'
+  openModal('<h2>'+(d?t("Edit disposition"):t("Add disposition"))+'</h2><div class="form-grid">'
     + '<div><label>Name</label><input id="df-name" value="'+(d?esc(d.name):"")+'"></div>'
-    + '<div><label>Category</label><select id="df-cat">'+cats.map(function(c){return '<option'+(d&&d.category===c?" selected":"")+'>'+c+'</option>';}).join("")+'</select></div></div>'
+    + '<div><label>Category</label><select id="df-cat">'+cats.map(function(c){return '<option value="'+c+'"'+(d&&d.category===c?" selected":"")+'>'+t(c)+'</option>';}).join("")+'</select></div></div>'
     + '<div class="btn-row" style="margin-top:1rem"><button class="primary" onclick="saveDisp(\''+(d?d.id:"")+'\')">Save</button><button class="ghost" onclick="closeModal()">Cancel</button></div>');
 }
 function saveDisp(id){
@@ -1971,19 +1996,19 @@ function vReports(){
   var body = rows.map(function(x){
     return '<tr><td><b>'+esc(x.agent)+'</b><br><span class="muted">'+esc(x.team)+'</span></td><td>'+x.shifts+'</td><td>'+x.calls+'</td><td class="mono">'+durShort(x.talk)+'</td><td>'+x.leads+'</td><td>'+x.sales+'</td><td>'+x.conv+'%</td><td class="mono">'+durShort(x.work)+'</td><td class="mono">'+durShort(x.brk)+'</td><td class="mono">'+durShort(x.prod)+'</td></tr>';
   }).join("");
-  return '<div class="cards">'+statCard(totCalls,"Calls — "+r.label)+statCard(totSales,"Sales closed")+statCard(durShort(totProd),"Productive time")+statCard(rows.filter(function(x){return x.calls>0;}).length,"Active agents")+'</div>'
-    + '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.7rem"><h2 style="margin:0">Performance report — '+esc(r.label)+'</h2>'
+  return '<div class="cards">'+statCard(totCalls,t("Calls")+" — "+r.label)+statCard(totSales,"Sales closed")+statCard(durShort(totProd),"Productive time")+statCard(rows.filter(function(x){return x.calls>0;}).length,"Active agents")+'</div>'
+    + '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.7rem"><h2 style="margin:0">'+t("Performance report —")+" "+esc(r.label)+'</h2>'
     + '<div class="btn-row"><span class="seg">'+seg+'</span><button onclick="exportCSV()">Export Excel (CSV)</button><button onclick="exportPDF()">Export PDF</button></div></div>'
     + '<div class="table-scroll" style="margin-top:.8rem"><table><tr><th>Agent</th><th>Shifts</th><th>Calls</th><th>Talk time</th><th>Qualified leads</th><th>Sales</th><th>Conversion</th><th>Worked</th><th>Breaks</th><th>Productive</th></tr>'+body+'</table></div></div>'
-    + '<div class="panel"><h2>Disposition breakdown — '+esc(r.label)+'</h2>'
+    + '<div class="panel"><h2>'+t("Disposition breakdown —")+" "+esc(r.label)+'</h2>'
     + state.dispositions.map(function(d){
         var n = state.calls.filter(function(c){return c.disposition===d.name && c.start>=r.from;}).length;
-        return '<div class="rank-row"><span style="flex:1">'+esc(d.name)+' <span class="muted">('+esc(d.category)+')</span></span><b>'+n+'</b></div>';
+        return '<div class="rank-row"><span style="flex:1">'+esc(t(d.name))+' <span class="muted">('+esc(t(d.category))+')</span></span><b>'+n+'</b></div>';
       }).join("")+'</div>';
 }
 function exportCSV(){
   var r = periodRange(); var rows = reportRows();
-  var lines = [["Agent","Team","Shifts","Calls","Talk time","Qualified leads","Sales closed","Conversion %","Worked","Breaks","Productive"].join(",")];
+  var lines = [["Agent","Team","Shifts","Calls","Talk time","Qualified leads","Sales closed","Conversion %","Worked","Breaks","Productive"].map(function(h){return t(h);}).join(",")];
   rows.forEach(function(x){ lines.push([x.agent,x.team,x.shifts,x.calls,dur(x.talk),x.leads,x.sales,x.conv,dur(x.work),dur(x.brk),dur(x.prod)].join(",")); });
   download("call-center-report-"+state.reportPeriod+".csv", lines.join("\n"), "text/csv");
   toast(t("Report downloaded as CSV — opens in Excel"));
@@ -1992,10 +2017,10 @@ function exportPDF(){
   var r = periodRange(); var rows = reportRows();
   try{
     var doc = new window.jspdf.jsPDF({orientation:"landscape"});
-    doc.setFontSize(15); doc.text("Call Center CRM — Performance Report ("+r.label+")", 14, 16);
-    doc.setFontSize(10); doc.text("Generated "+new Date().toLocaleString(), 14, 23);
+    doc.setFontSize(15); doc.text("Call Center CRM — "+t("Performance Report")+" ("+r.label+")", 14, 16);
+    doc.setFontSize(10); doc.text(t("Generated")+" "+new Date().toLocaleString(currentLang()==="ar"?"ar-EG":undefined), 14, 23);
     doc.autoTable({ startY:28,
-      head:[["Agent","Team","Shifts","Calls","Talk","Leads","Sales","Conv %","Worked","Breaks","Productive"]],
+      head:[["Agent","Team","Shifts","Calls","Talk","Leads","Sales","Conv %","Worked","Breaks","Productive"].map(function(h){return t(h);})],
       body: rows.map(function(x){ return [x.agent,x.team,x.shifts,x.calls,dur(x.talk),x.leads,x.sales,x.conv+"%",dur(x.work),dur(x.brk),dur(x.prod)]; }) });
     doc.save("call-center-report-"+state.reportPeriod+".pdf");
     toast(t("PDF report downloaded"));
@@ -2014,19 +2039,20 @@ function vRankings(){
   }).sort(function(a,b){return b.score-a.score;});
   var html = rows.map(function(x,i){
     return '<div class="rank-row"><span class="rank-num'+(i<3?" top":"")+'">'+(i+1)+'</span><span class="avatar">'+esc(initials(x.name))+'</span>'
-      + '<span style="flex:1"><b>'+esc(x.name)+'</b><br><span class="muted">'+esc(x.team)+' · '+x.calls+' calls today · '+x.sales+' sales · talk '+durShort(x.talk)+'</span></span>'
-      + '<b>'+x.score+' pts</b></div>';
+      + '<span style="flex:1"><b>'+esc(x.name)+'</b><br><span class="muted">'+esc(x.team)+' · '+x.calls+' '+t("calls today")+' · '+x.sales+' '+t("sales")+' · '+t("talk")+' '+durShort(x.talk)+'</span></span>'
+      + '<b>'+x.score+' '+t("pts")+'</b></div>';
   }).join("");
   return '<div class="panel"><h2>Agent rankings — today</h2><p class="muted">Score = 2 pts per call + 5 pts per qualified lead + 10 pts per sale closed.</p>'+html+'</div>';
 }
 function vActivity(){
   var logRows = state.activity.slice(0,60).map(function(e){
-    return '<tr><td class="mono">'+fmtDateTime(e.t)+'</td><td><b>'+esc(e.agent)+'</b></td><td>'+esc(e.action)+'</td><td class="muted">'+esc(e.detail)+'</td></tr>';
+    return '<tr><td class="mono">'+fmtDateTime(e.t)+'</td><td><b>'+esc(e.agent)+'</b></td><td>'+esc(t(e.action))+'</td><td class="muted">'+esc(e.detail)+'</td></tr>';
   }).join("");
   var statusRows = state.statusLog.slice(0,40).map(function(e){
-    return '<tr><td class="mono">'+fmtDateTime(e.t)+'</td><td><b>'+esc(e.agent)+'</b></td><td>'+esc(e.from)+' → '+esc(e.to)+'</td><td class="mono">'+dur(e.durMs)+'</td><td class="muted">'+esc(e.by)+'</td></tr>';
+    return '<tr><td class="mono">'+fmtDateTime(e.t)+'</td><td><b>'+esc(e.agent)+'</b></td><td>'+esc(t(e.from))+' → '+esc(t(e.to))+'</td><td class="mono">'+dur(e.durMs)+'</td><td class="muted">'+esc(e.by)+'</td></tr>';
   }).join("");
-  return '<div class="panel"><h2>Activity log</h2><div class="table-scroll"><table><tr><th>Time</th><th>Who</th><th>Event</th><th>Detail</th></tr>'+(logRows||'<tr><td colspan="4" class="muted">No activity yet.</td></tr>')+'</table></div></div>'
+  var resetBox = isAdmin() ? '<div class="panel"><h2>'+t("Start fresh")+'</h2><p class="sub" style="margin:0 0 .7rem">'+t("Clear all calls, shifts, breaks and the activity log on every device. Accounts, PINs, settings and dispositions are kept.")+'</p><button class="danger" onclick="askResetActivity()">'+t("Clear all activity…")+'</button></div>' : "";
+  return resetBox + '<div class="panel"><h2>Activity log</h2><div class="table-scroll"><table><tr><th>Time</th><th>Who</th><th>Event</th><th>Detail</th></tr>'+(logRows||'<tr><td colspan="4" class="muted">No activity yet.</td></tr>')+'</table></div></div>'
     + '<div class="panel"><h2>Status changes & time in status</h2><div class="table-scroll"><table><tr><th>Time</th><th>Agent</th><th>Change</th><th>Time in previous status</th><th>Changed by</th></tr>'+(statusRows||'<tr><td colspan="5" class="muted">No status changes recorded yet.</td></tr>')+'</table></div></div>';
 }
 </script>
@@ -2051,7 +2077,7 @@ function vMyDash(){
   var hero;
   if(sh){
     var brkMs = shiftBreakMs(sh);
-    hero = '<div class="shift-hero"><div><div class="muted" style="font-weight:700">YOU ARE ON SHIFT · STARTED '+fmtTime(sh.start)+'</div>'
+    hero = '<div class="shift-hero"><div><div class="muted" style="font-weight:700">'+t("YOU ARE ON SHIFT · STARTED")+' '+fmtTime(sh.start)+'</div>'
       + '<div class="big" data-tick-shift="'+me.id+'">'+dur(now()-sh.start)+'</div>'
       + '<div class="kv" style="margin-top:.7rem"><div><div class="k">Break time</div><div class="val mono">'+dur(brkMs)+'</div></div>'
       + '<div><div class="k">Productive time</div><div class="val mono">'+dur(Math.max(0, now()-sh.start-brkMs))+'</div></div>'
@@ -2064,26 +2090,26 @@ function vMyDash(){
   }
   var breakPanel;
   var startBtns = state.settings.requireBreakApproval ? "" :
-    '<div class="break-btns">'+BREAK_TYPES.map(function(t){
-        return '<button '+(sh?"":"disabled")+' onclick="startBreakFor(state.user,\''+esc(t.name)+'\',false)">'+esc(t.name)+'<br><span class="muted" style="font-size:.75rem">Start now · max '+state.settings.breakLimits[t.name]+'m</span></button>';
+    '<div class="break-btns">'+BREAK_TYPES.map(function(bt){
+        return '<button '+(sh?"":"disabled")+' onclick="startBreakFor(state.user,\''+esc(bt.name)+'\',false)">'+esc(t(bt.name))+'<br><span class="muted" style="font-size:.75rem">'+t("Start now")+' · '+t("max")+' '+state.settings.breakLimits[bt.name]+t("m")+'</span></button>';
       }).join("")+'</div>';
   if(b && b.status==="active"){
-    breakPanel = '<div class="panel"><h2>On a break — '+esc(t(b.type))+'</h2>'
+    breakPanel = '<div class="panel"><h2>'+t("On a break —")+' '+esc(t(b.type))+'</h2>'
       + '<p style="font-size:1.4rem;margin:.2rem 0" class="mono"><span data-tick-break="'+b.id+'">'+dur(breakElapsed(b))+'</span></p>'
-      + '<p class="muted"><span data-tick-breakleft="'+b.id+'"></span> of your '+state.settings.breakLimits[b.type]+'-minute allowance'+(b.paused?' · <b>Paused</b>':"")+'</p>'
+      + '<p class="muted"><span data-tick-breakleft="'+b.id+'"></span> '+t("of your")+' '+state.settings.breakLimits[b.type]+' '+t("minute allowance")+(b.paused?' · <b>'+t("Paused")+'</b>':"")+'</p>'
       + '<button class="primary" onclick="endBreak(\''+b.id+'\',false)">End break & go Available</button></div>';
   } else {
     var pending = state.breaks.filter(function(x){return x.agentId===me.id && x.status==="requested";})[0];
     breakPanel = '<div class="panel"><h2>Breaks & prayer time</h2>'
-      + (pending? '<div class="alert info"><div>Your <b>'+esc(pending.type)+'</b> request is waiting for admin approval.</div></div>' : "")
+      + (pending? '<div class="alert info"><div>'+t("Your")+' <b>'+esc(t(pending.type))+'</b> '+t("request is waiting for admin approval.")+'</div></div>' : "")
       + '<p class="muted">'+(state.settings.requireBreakApproval? "Breaks need admin approval first — send a request and your admin will approve it." : "Start a break right away, or send a request for your admin to approve.")+'</p>'
       + startBtns
-      + '<div class="break-btns" style="margin-top:.6rem">'+BREAK_TYPES.map(function(t){
-          return '<button '+(sh?"":"disabled")+' onclick="requestBreakFor(state.user,\''+esc(t.name)+'\')">Request '+esc(t.name)+'<br><span class="muted" style="font-size:.75rem">Max '+state.settings.breakLimits[t.name]+'m'+(state.settings.requireBreakApproval? " · needs approval" : "")+'</span></button>';
+      + '<div class="break-btns" style="margin-top:.6rem">'+BREAK_TYPES.map(function(bt){
+          return '<button '+(sh?"":"disabled")+' onclick="requestBreakFor(state.user,\''+esc(bt.name)+'\')">'+t("Request")+' '+esc(t(bt.name))+'<br><span class="muted" style="font-size:.75rem">'+t("Max")+' '+state.settings.breakLimits[bt.name]+t("m")+(state.settings.requireBreakApproval? " · "+t("needs approval") : "")+'</span></button>';
         }).join("")+'</div></div>';
   }
   var statusOpts = ["Available","On Call","Meeting","Training","Technical Issue","Online"].map(function(s){
-    return '<button class="'+(me.status===s?"primary":"")+'" '+(sh?"":"disabled")+' onclick="agentSetOwnStatus(\''+s+'\')">'+s+'</button>';
+    return '<button class="'+(me.status===s?"primary":"")+'" '+(sh?"":"disabled")+' onclick="agentSetOwnStatus(\''+s+'\')">'+t(s)+'</button>';
   }).join("");
   var recent = tc.slice(0,5).map(function(c){
     return '<tr><td>'+fmtTime(c.start)+'</td><td>'+esc(c.contact)+'</td><td>'+esc(t(c.disposition))+'</td><td class="mono">'+dur(c.durMs)+'</td></tr>';
@@ -2103,7 +2129,7 @@ function vLogCall(){
     + '<button class="primary" onclick="openCallForm(null)">Open the call form</button>'
     + '<p class="muted" style="margin-top:1rem">Tip: use the quick form after every call so your daily statistics, talk time and rankings stay accurate.</p></div>'
     + '<div class="panel"><h2>Dispositions you can use</h2><div class="btn-row">'
-    + state.dispositions.filter(function(d){return d.active;}).map(function(d){ return '<span class="pill blue">'+esc(d.name)+'</span>'; }).join("")
+    + state.dispositions.filter(function(d){return d.active;}).map(function(d){ return '<span class="pill blue">'+esc(t(d.name))+'</span>'; }).join("")
     + '</div></div>';
 }
 function vMyCalls(){
@@ -2112,10 +2138,10 @@ function vMyCalls(){
     return '<tr><td>'+fmtDate(c.start)+'<br><span class="muted">'+fmtTime(c.start)+' – '+fmtTime(c.end)+'</span></td>'
       + '<td>'+esc(c.contact)+'<br><span class="muted mono">'+esc(c.phone)+'</span></td>'
       + '<td><span class="pill blue">'+esc(t(c.disposition))+'</span></td><td class="mono">'+dur(c.durMs)+'</td>'
-      + '<td>'+esc(c.notes||"")+(c.followUp? '<br><span class="muted">Follow-up: '+fmtDate(c.followUp)+'</span>' : "")+'</td>'
+      + '<td>'+esc(c.notes||"")+(c.followUp? '<br><span class="muted">'+t("Follow-up:")+" "+fmtDate(c.followUp)+'</span>' : "")+'</td>'
       + '<td>'+(state.settings.allowAgentEditCalls? '<button class="small" onclick="openCallForm(\''+c.id+'\')">Edit</button>' : '<span class="muted">Editing off</span>')+'</td></tr>';
   }).join("") || '<tr><td colspan="6" class="muted">No calls logged yet.</td></tr>';
-  return '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem"><h2 style="margin:0">My calls ('+mine.length+')</h2><button class="primary" onclick="openCallForm(null)">+ Log a call</button></div>'
+  return '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.6rem"><h2 style="margin:0">'+t("My calls (")+mine.length+')</h2><button class="primary" onclick="openCallForm(null)">+ Log a call</button></div>'
     + '<div class="table-scroll" style="margin-top:.8rem"><table><tr><th>Date & time</th><th>Contact</th><th>Disposition</th><th>Duration</th><th>Notes</th><th></th></tr>'+rows+'</table></div></div>';
 }
 function vMyShifts(){
@@ -2149,7 +2175,7 @@ function vMyPerf(){
   var maxD = myDisp.length? myDisp[0].n : 1;
   return block("Today", todayStart()) + block("Last 7 days", todayStart()-6*86400000) + block("Last 30 days", todayStart()-29*86400000)
     + '<div class="panel"><h2>My dispositions today</h2>'
-    + (myDisp.map(function(x){ return '<div style="margin-bottom:.55rem"><div style="display:flex;justify-content:space-between;font-size:.88rem"><span>'+esc(x.name)+'</span><b>'+x.n+'</b></div><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(x.n/maxD*100)+'%"></div></div></div>'; }).join("") || '<p class="muted">No calls yet today.</p>')
+    + (myDisp.map(function(x){ return '<div style="margin-bottom:.55rem"><div style="display:flex;justify-content:space-between;font-size:.88rem"><span>'+esc(t(x.name))+'</span><b>'+x.n+'</b></div><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(x.n/maxD*100)+'%"></div></div></div>'; }).join("") || '<p class="muted">No calls yet today.</p>')
     + '</div>';
 }
 </script>
