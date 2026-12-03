@@ -667,7 +667,10 @@ var I18N = {
   "This wipes all calls, shifts, breaks and the activity log on every device, and sets every agent to Offline. Accounts, PINs, settings and dispositions stay exactly as they are.": "سيؤدي هذا إلى مسح جميع المكالمات والمناوبات والاستراحات وسجل النشاط على كل الأجهزة، وتعيين حالة جميع الوكلاء إلى غير متصل. وستبقى الحسابات وأرقام التعريف الشخصية والإعدادات والتصنيفات كما هي تماماً.",
   "Yes, clear all activity": "نعم، امسح كل النشاط",
   "Activity cleared": "تم مسح النشاط",
-  "Activity cleared on all devices.": "تم مسح النشاط على جميع الأجهزة."
+  "Activity cleared on all devices.": "تم مسح النشاط على جميع الأجهزة.",
+  /* Clear alerts */
+  "Clear alerts": "مسح التنبيهات",
+  "Alerts cleared.": "تم مسح التنبيهات."
 };
 function currentLang(){ try{ var l = localStorage.getItem(LANG_KEY); if(l==="ar"||l==="en") return l; }catch(e){} return "en"; }
 function t(s){ if(currentLang()==="ar" && I18N[s]) return I18N[s]; return s; }
@@ -725,7 +728,7 @@ function pick(arr){ return arr[Math.floor(rnd()*arr.length)]; }
 
 var state = {
   user:null, view:"overview", reportPeriod:"daily", callFilterAgent:"all", callSearch:"",
-  settings:{ allowAgentEditCalls:true, requireBreakApproval:true, breakLimits:{ "Short Break":15,"Lunch Break":60,"Prayer Time":20,"Personal Break":15,"Emergency Break":30 } },
+  settings:{ allowAgentEditCalls:true, requireBreakApproval:true, alertsClearedAt:0, breakLimits:{ "Short Break":15,"Lunch Break":60,"Prayer Time":20,"Personal Break":15,"Emergency Break":30 } },
   dispositions: DISP_DEFS.map(function(d,i){ return {id:uid(), name:d[0], category:d[1], active:true}; }),
   agents:[], shifts:[], calls:[], breaks:[], activity:[], statusLog:[]
 };
@@ -1197,6 +1200,13 @@ function confirmResetActivity(){
   logActivity("System", "Activity cleared", "Calls, shifts, breaks and activity log cleared by "+state.user.name+". Accounts, PINs and settings kept.");
   closeModal(); persistShared(); render(); toast(t("Activity cleared on all devices."));
 }
+/* Clear alerts (admin only): hides every alert shown on the Overview until a
+   new event happens or a new day starts. Stored in settings, so it syncs. */
+function clearAlerts(){
+  if(!needAdmin()) return;
+  state.settings.alertsClearedAt = now();
+  persistShared(); render(); toast(t("Alerts cleared."));
+}
 function todayStart(){ var d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
 function callsToday(agentName){ return state.calls.filter(function(c){ return c.start>=todayStart() && (!agentName || c.agent===agentName); }); }
 function breakElapsed(b){
@@ -1598,16 +1608,17 @@ function vOverview(){
   var alerts = [];
   ags.forEach(function(a){
     var sh = activeShift(a);
-    if(!sh && a.active) alerts.push({cls:"warn", html:"<b>"+esc(a.name)+"</b> "+t("has not started a shift yet today.")});
-    if(sh && sh.start > sh.scheduledStart + 10*60000) alerts.push({cls:"warn", html:"<b>"+esc(a.name)+"</b> "+t("arrived late — started")+" "+fmtTime(sh.start)+" ("+t("scheduled")+" "+fmtTime(sh.scheduledStart)+")."});
+    if(!sh && a.active) alerts.push({cls:"warn", t:todayStart(), html:"<b>"+esc(a.name)+"</b> "+t("has not started a shift yet today.")});
+    if(sh && sh.start > sh.scheduledStart + 10*60000) alerts.push({cls:"warn", t:sh.start, html:"<b>"+esc(a.name)+"</b> "+t("arrived late — started")+" "+fmtTime(sh.start)+" ("+t("scheduled")+" "+fmtTime(sh.scheduledStart)+")."});
   });
   state.breaks.filter(function(b){return b.status==="requested";}).forEach(function(b){
-    alerts.push({cls:"info", html:"<b>"+esc(b.agent)+"</b> "+t("requested a")+" "+esc(t(b.type))+" "+t("ago")+" "+durShort(now()-b.requestedAt)+(isAdmin()? " <button class='small primary' onclick=\"approveBreak('"+b.id+"')\">Approve</button> <button class='small' onclick=\"denyBreak('"+b.id+"')\">Deny</button>" : " "+t("(waiting for admin approval)"))});
+    alerts.push({cls:"info", t:b.requestedAt, html:"<b>"+esc(b.agent)+"</b> "+t("requested a")+" "+esc(t(b.type))+" "+t("ago")+" "+durShort(now()-b.requestedAt)+(isAdmin()? " <button class='small primary' onclick=\"approveBreak('"+b.id+"')\">Approve</button> <button class='small' onclick=\"denyBreak('"+b.id+"')\">Deny</button>" : " "+t("(waiting for admin approval)"))});
   });
   state.breaks.filter(function(b){return b.status==="active";}).forEach(function(b){
     var lim = state.settings.breakLimits[b.type]||15;
-    if(breakElapsed(b) > lim*60000) alerts.push({cls:"bad", html:"<b>"+esc(b.agent)+"</b> "+t("is over the")+" "+esc(t(b.type))+" "+t("limit")+" ("+lim+" "+t("min")+") — "+t("on break for")+" "+durShort(breakElapsed(b))+"."});
+    if(breakElapsed(b) > lim*60000) alerts.push({cls:"bad", t:b.start, html:"<b>"+esc(b.agent)+"</b> "+t("is over the")+" "+esc(t(b.type))+" "+t("limit")+" ("+lim+" "+t("min")+") — "+t("on break for")+" "+durShort(breakElapsed(b))+"."});
   });
+  alerts = alerts.filter(function(a){ return a.t > (state.settings.alertsClearedAt||0); });
   var topDisp = state.dispositions.map(function(d){ return {name:d.name, n:dispCount(d.name, todayStart())}; })
     .filter(function(x){return x.n>0;}).sort(function(a,b){return b.n-a.n;}).slice(0,6);
   var maxD = topDisp.length? topDisp[0].n : 1;
@@ -1623,7 +1634,7 @@ function vOverview(){
     + statCard(sales, "Sales closed today", tc.length? Math.round(sales/tc.length*100)+t("% of today's calls") : "")
     + statCard(alerts.length, "Open alerts", alerts.length? "Needs attention" : "All clear")
     + '</div>'
-    + (alerts.length? '<div class="panel"><h2>Alerts</h2>'+alerts.map(function(a){return '<div class="alert '+a.cls+'"><div>'+a.html+'</div></div>';}).join("")+'</div>' : "")
+    + (alerts.length? '<div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.6rem"><h2 style="margin:0">'+t("Alerts")+'</h2>'+(isAdmin()? '<button class="small" onclick="clearAlerts()">'+t("Clear alerts")+'</button>' : "")+'</div>'+alerts.map(function(a){return '<div class="alert '+a.cls+'"><div>'+a.html+'</div></div>';}).join("")+'</div>' : "")
     + '<div class="grid2"><div class="panel"><h2>Top dispositions today</h2>'+dispHtml+'</div>'
     + '<div class="panel"><h2>Latest calls</h2><div class="table-scroll"><table><tr><th>Time</th><th>Agent</th><th>Contact</th><th>Disposition</th><th>Duration</th></tr>'+recent+'</table></div></div></div>';
 }
