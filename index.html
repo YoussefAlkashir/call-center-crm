@@ -225,6 +225,39 @@ var I18N = {
   /* Navigation + view titles */
   "Overview": "نظرة عامة",
   "Live Floor": "الحالة المباشرة",
+  "Monitor": "المراقبة",
+  "Signed in today": "سجّل الدخول اليوم",
+  "On shift now": "في الوردية الآن",
+  "On call now": "في مكالمة الآن",
+  "On break now": "في استراحة الآن",
+  "Not signed in today": "لم يسجّل الدخول اليوم",
+  "Signed in at": "سجّل الدخول في",
+  "Monitoring for": "مدة المراقبة",
+  "Calls since login": "المكالمات منذ تسجيل الدخول",
+  "Last activity": "آخر نشاط",
+  "No activity yet": "لا يوجد نشاط بعد",
+  "Live Monitor - Admin only": "المراقبة المباشرة - للمسؤولين فقط",
+  "Tracking starts the moment an agent signs in. Timers update live; the list refreshes every few seconds.": "يبدأ التتبع لحظة تسجيل دخول الوكيل. المؤقتات تتحدث مباشرة, والقائمة تتحدث كل بضع ثوانٍ",
+  "Live tracking from the moment each agent signs in.": "تتبع مباشر منذ لحظة تسجيل دخول كل وكيل",
+  "No live presence": "لا يوجد حضور مباشر",
+  "CRM not open or old version": "المنصة غير مفتوحة أو نسخة قديمة",
+  "active now": "نشط الآن",
+  "last active": "آخر نشاط",
+  "ago": "مضت",
+  "Watch screen": "مشاهدة الشاشة",
+  "Stop watching": "إيقاف المشاهدة",
+  "Watching": "جارٍ المشاهدة",
+  "Live screen": "شاشة مباشرة",
+  "Screen request sent. Ask the agent to tap Share my screen.": "تم إرسال طلب المشاهدة. اطلب من الوكيل الضغط على مشاركة شاشتي",
+  "wants to view your screen": "يريد مشاهدة شاشتك",
+  "Tap Share my screen and pick your screen. You can stop sharing any time from the browser bar.": "انقر على مشاركة شاشتي واختر شاشتك. يمكنك إيقاف المشاركة في أي وقت من شريط المتصفح",
+  "Share my screen": "مشاركة شاشتي",
+  "Decline": "رفض",
+  "Screen share cancelled or not allowed.": "تم إلغاء مشاركة الشاشة أو غير مسموح بها",
+  "Screen watching is not supported in this browser.": "مشاهدة الشاشة غير مدعومة في هذا المتصفح",
+  "Agent declined the screen request.": "رفض الوكيل طلب مشاهدة الشاشة",
+  "No answer from the agent. They may be on the old version or did not accept.": "لا يوجد رد من الوكيل. قد يكون على النسخة القديمة أو لم يقبل",
+  "Stream ended.": "انتهى البث",
   "Agents & Accounts": "الوكلاء والحسابات",
   "Attendance": "الحضور",
   "Breaks & Prayer": "الاستراحات والصلاة",
@@ -701,7 +734,7 @@ var BREAK_TYPES = [
   {name:"Lunch Break", limit:60},
   {name:"Prayer Time", limit:20},
   {name:"Personal Break", limit:15},
-  {name:"Emergency Break", limit:30}
+  {name:"Emergency Break", limit:15}
 ];
 var DISP_DEFS = [
   ["Answered","Neutral"],["No Answer","No Contact"],["Busy","No Contact"],["Voicemail","Neutral"],
@@ -728,9 +761,9 @@ function pick(arr){ return arr[Math.floor(rnd()*arr.length)]; }
 
 var state = {
   user:null, view:"overview", reportPeriod:"daily", callFilterAgent:"all", callSearch:"",
-  settings:{ allowAgentEditCalls:true, requireBreakApproval:true, alertsClearedAt:0, breakLimits:{ "Short Break":15,"Lunch Break":60,"Prayer Time":20,"Personal Break":15,"Emergency Break":30 } },
+  settings:{ allowAgentEditCalls:true, requireBreakApproval:true, alertsClearedAt:0, breakLimits:{ "Short Break":15,"Lunch Break":60,"Prayer Time":20,"Personal Break":15,"Emergency Break":15 } },
   dispositions: DISP_DEFS.map(function(d,i){ return {id:uid(), name:d[0], category:d[1], active:true}; }),
-  agents:[], shifts:[], calls:[], breaks:[], activity:[], statusLog:[]
+  agents:[], shifts:[], calls:[], breaks:[], activity:[], statusLog:[], presence:{}, rtc:null
 };
 
 function mkAgent(name, ext, team, role, pin){
@@ -839,14 +872,14 @@ var _applyingRemote = false;
 var _knownSavedAt = 0;
 var _lastSerialized = "";
 function _serializeShared(){
-  try{ return JSON.stringify({ agents:state.agents, shifts:state.shifts, calls:state.calls, breaks:state.breaks, activity:state.activity, statusLog:state.statusLog, settings:state.settings, dispositions:state.dispositions, _uid:_uid }); }catch(e){ return ""; }
+  try{ return JSON.stringify({ agents:state.agents, shifts:state.shifts, calls:state.calls, breaks:state.breaks, activity:state.activity, statusLog:state.statusLog, settings:state.settings, dispositions:state.dispositions, presence:state.presence, rtc:state.rtc, _uid:_uid }); }catch(e){ return ""; }
 }
 function persistShared(){
   if(_applyingRemote || _applyingCloud) return;
   try{
     var ser = _serializeShared();
     if(ser && ser===_lastSerialized) return;
-    var payload = { agents:state.agents, shifts:state.shifts, calls:state.calls, breaks:state.breaks, activity:state.activity, statusLog:state.statusLog, settings:state.settings, dispositions:state.dispositions, _uid:_uid, savedAt:Date.now() };
+    var payload = { agents:state.agents, shifts:state.shifts, calls:state.calls, breaks:state.breaks, activity:state.activity, statusLog:state.statusLog, settings:state.settings, dispositions:state.dispositions, presence:state.presence, rtc:state.rtc, _uid:_uid, savedAt:Date.now() };
     _knownSavedAt = payload.savedAt;
     _lastSerialized = ser;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -863,6 +896,8 @@ function applySharedPayload(data){
   state.activity = data.activity || [];
   state.statusLog = data.statusLog || [];
   if(data.settings) state.settings = data.settings;
+  if(data.presence) state.presence = data.presence;
+  if(data.rtc!==undefined) state.rtc = data.rtc;
   if(data.dispositions && data.dispositions.length) state.dispositions = data.dispositions;
   if(data._uid && data._uid > _uid) _uid = data._uid;
   if(data.savedAt) _knownSavedAt = data.savedAt;
@@ -1195,7 +1230,7 @@ function askResetActivity(){
 }
 function confirmResetActivity(){
   if(!needAdmin()) return;
-  state.calls = []; state.shifts = []; state.breaks = []; state.activity = []; state.statusLog = [];
+  state.calls = []; state.shifts = []; state.breaks = []; state.activity = []; state.statusLog = []; state.presence = {}; state.rtc = null; stopWatchLocal();
   state.agents.forEach(function(a){ a.status = "Offline"; a.statusSince = now(); a.shiftId = null; a.breakId = null; });
   logActivity("System", "Activity cleared", "Calls, shifts, breaks and activity log cleared by "+state.user.name+". Accounts, PINs and settings kept.");
   closeModal(); persistShared(); render(); toast(t("Activity cleared on all devices."));
@@ -1253,7 +1288,8 @@ var ICONS = {
   trophy:"M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4zM7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3",
   activity:"M22 12h-4l-3 9L9 3l-3 9H2",
   logout:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
-  headset:"M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3v5zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3v5z"
+  headset:"M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3v5zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3v5z",
+  eye:"M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"
 };
 </script>
 <script>
@@ -1409,7 +1445,7 @@ function doLogin(){
 function doLogout(){ logActivity(state.user.name,"Signed out",""); state.user=null; selectedProfile=null; renderSignIn(); }
 
 /* ============================== SHELL ============================== */
-var ADMIN_NAV = [["overview","Overview",ICONS.grid],["floor","Live Floor",ICONS.activity],["agents","Agents & Accounts",ICONS.users],["attendance","Attendance",ICONS.clock],["breaks","Breaks & Prayer",ICONS.coffee],["calls","Call Records",ICONS.phone],["dispositions","Dispositions",ICONS.tag],["reports","Reports",ICONS.chart],["rankings","Rankings",ICONS.trophy],["activitylog","Activity Log",ICONS.list]];
+var ADMIN_NAV = [["overview","Overview",ICONS.grid],["floor","Live Floor",ICONS.activity],["monitor","Monitor",ICONS.eye],["agents","Agents & Accounts",ICONS.users],["attendance","Attendance",ICONS.clock],["breaks","Breaks & Prayer",ICONS.coffee],["calls","Call Records",ICONS.phone],["dispositions","Dispositions",ICONS.tag],["reports","Reports",ICONS.chart],["rankings","Rankings",ICONS.trophy],["activitylog","Activity Log",ICONS.list]];
 var MANAGER_NAV = [["overview","Overview",ICONS.grid],["floor","Live Floor",ICONS.activity],["attendance","Attendance",ICONS.clock],["calls","Call Records",ICONS.phone],["reports","Reports",ICONS.chart],["rankings","Rankings",ICONS.trophy],["activitylog","Activity Log",ICONS.list]];
 var AGENT_NAV = [["mydash","My Dashboard",ICONS.grid],["logcall","Log a Call",ICONS.phone],["mycalls","My Calls",ICONS.list],["myshifts","My Shifts",ICONS.clock],["myperf","My Performance",ICONS.chart]];
 function renderManagerView(){
@@ -1447,6 +1483,8 @@ function render(){
     + body + copyrightHtml() + '</main></div></div>';
   tick();
   translateDom();
+  touchPresence();
+  checkRtc();
 }
 function go(v){ state.view=v; render(); }
 function viewTitle(){
@@ -1459,7 +1497,7 @@ function viewSub(){
     agents:"Create, edit, activate, deactivate and delete accounts.", attendance:"Shift start and end times, late arrivals and early departures.",
     breaks:"Approve, pause, resume and end breaks and prayer time.", calls:"Every logged call across the team.",
     dispositions:"Configure the disposition list agents pick from.", reports:"Daily, weekly and monthly performance reports with export.",
-    rankings:"Who is leading the floor.", activitylog:"Status changes and system events, newest first.",
+    rankings:"Who is leading the floor.", activitylog:"Status changes and system events, newest first.", monitor:"Live tracking from the moment each agent signs in.",
     mydash:"Your shift, status, breaks and today's numbers.", logcall:"Register a completed call. A disposition is required.",
     mycalls:"Your call history.", myshifts:"Your attendance history.", myperf:"Your personal performance." };
   return t(subs[state.view]||"");
@@ -1559,6 +1597,16 @@ function tick(){
   document.querySelectorAll("[data-tick-status]").forEach(function(el){
     var a = agentById(el.getAttribute("data-tick-status")); if(a) el.textContent = dur(now()-a.statusSince);
   });
+  document.querySelectorAll("[data-tick-login]").forEach(function(el){
+    var t = parseInt(el.getAttribute("data-tick-login"),10); if(!t) return;
+    el.textContent = dur(now()-t);
+  });
+  document.querySelectorAll("[data-tick-presence]").forEach(function(el){
+    var t = parseInt(el.getAttribute("data-tick-presence"),10); if(!t) return;
+    var ago = now()-t;
+    el.textContent = ago<60000 ? t("active now") : t("last active")+" "+dur(ago)+" "+t("ago");
+  });
+  restoreWatchVideo();
   document.querySelectorAll("[data-tick-break]").forEach(function(el){
     var b = state.breaks.filter(function(x){return x.id===el.getAttribute("data-tick-break");})[0]; if(!b) return;
     el.textContent = dur(breakElapsed(b));
@@ -1574,6 +1622,7 @@ function tick(){
   });
 }
 setInterval(tick, 1000);
+["click","keydown"].forEach(function(ev){ document.addEventListener(ev, function(){ touchPresence(); }); });
 renderSignIn();
 </script>
 <script>
@@ -1583,6 +1632,7 @@ function renderAdminView(){
   switch(state.view){
     case "overview": return vOverview();
     case "floor": return vFloor();
+    case "monitor": return vMonitor();
     case "agents": return vAgents();
     case "attendance": return vAttendance();
     case "breaks": return vBreaksAdmin();
@@ -1639,6 +1689,214 @@ function vOverview(){
     + '<div class="panel"><h2>Latest calls</h2><div class="table-scroll"><table><tr><th>Time</th><th>Agent</th><th>Contact</th><th>Disposition</th><th>Duration</th></tr>'+recent+'</table></div></div></div>';
 }
 
+/* ---------- Live presence + screen watch (admin monitor) ---------- */
+var _lastPresenceTouch = 0;
+function touchPresence(){
+  if(!state.user) return;
+  if(!state.presence) state.presence = {};
+  var t = now();
+  var cur = state.presence[state.user.id];
+  if(t - _lastPresenceTouch < 20000 && cur && cur.view===state.view) return;
+  _lastPresenceTouch = t;
+  state.presence[state.user.id] = {view:state.view, t:t};
+  persistShared();
+}
+function viewLabel(v){
+  var m = {mydash:"My Dashboard", logcall:"Log a Call", mycalls:"My Calls", myshifts:"My Shifts", myperf:"My Performance", overview:"Overview", floor:"Live Floor", monitor:"Monitor", agents:"Agents & Accounts", attendance:"Attendance", breaks:"Breaks & Prayer", calls:"Call Records", dispositions:"Dispositions", reports:"Reports", rankings:"Rankings", activitylog:"Activity Log"};
+  return m[v]||v||"";
+}
+function presenceHtml(a){
+  var p = (state.presence||{})[a.id];
+  if(!p) return t("No live presence")+' <span class="muted">('+t("CRM not open or old version")+')</span>';
+  var ago = now()-p.t;
+  var dot = ago<60000 ? '<span style="color:var(--green)">●</span> ' : '<span style="color:var(--amber)">●</span> ';
+  var when = ago<60000 ? t("active now") : t("last active")+' <span class="mono" data-tick-presence="'+p.t+'">'+dur(ago)+'</span> '+t("ago");
+  return dot+esc(t(viewLabel(p.view)))+' | '+when;
+}
+function watchBtnHtml(a){
+  if(window._watchAgent===a.id && window._watchStream) return '<button class="small danger" onclick="endWatch()">'+t("Stop watching")+'</button>';
+  if(window._watchAgent===a.id) return '<button class="small" disabled>'+t("Watching")+'...</button>';
+  return '<button class="small primary" onclick="startWatch(\''+a.id+'\')">'+t("Watch screen")+'</button>';
+}
+function restoreWatchVideo(){
+  var v = document.querySelector("[data-watch-video]");
+  if(v && window._watchStream && v.srcObject!==window._watchStream){ v.srcObject = window._watchStream; v.play().catch(function(){}); }
+}
+function stopWatchLocal(){
+  if(window._watchAnswerTimer){ clearTimeout(window._watchAnswerTimer); window._watchAnswerTimer=null; }
+  if(window._watchTimeout){ clearTimeout(window._watchTimeout); window._watchTimeout=null; }
+  if(window._watchPC){ try{window._watchPC.close();}catch(e){} window._watchPC=null; }
+  if(window._sharePC){ try{window._sharePC.close();}catch(e){} window._sharePC=null; }
+  [window._watchStream, window._shareStream].forEach(function(st){ if(st){ st.getTracks().forEach(function(tr){ try{tr.stop();}catch(e){} }); } });
+  window._watchStream=null; window._shareStream=null; window._watchAgent=null; window._offerSent=false; window._watchAnswered=false;
+}
+function endWatch(){
+  stopWatchLocal();
+  if(state.rtc){ state.rtc = {type:"end", to:state.rtc.to, from:state.user? state.user.id : null, t:now()}; persistShared(); }
+  render();
+}
+function sendWatchAnswer(){
+  var pc = window._watchPC; if(!pc || window._watchAnswered || !pc.localDescription) return;
+  window._watchAnswered = true;
+  state.rtc = {type:"answer", to:window._watchAgent, from:state.user.id, sdp:pc.localDescription.sdp, t:now()};
+  persistShared();
+}
+function startWatch(agentId){
+  if(!isAdmin()) return;
+  if(!window.RTCPeerConnection){ toast(t("Screen watching is not supported in this browser.")); return; }
+  stopWatchLocal();
+  var pc = new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+  window._watchPC = pc; window._watchAgent = agentId;
+  pc.ontrack = function(e){ window._watchStream = e.streams[0]; restoreWatchVideo(); render(); };
+  pc.onconnectionstatechange = function(){ if(window._watchPC!==pc) return; var st = pc.connectionState; if(st==="failed"||st==="disconnected"||st==="closed"){ window._watchStream=null; toast(t("Stream ended.")); render(); } };
+  pc.onicecandidate = function(e){ if(e.candidate===null) sendWatchAnswer(); };
+  window._watchAnswerTimer = setTimeout(function(){ sendWatchAnswer(); }, 5000);
+  window._watchTimeout = setTimeout(function(){ if(window._watchPC===pc && !window._watchStream){ toast(t("No answer from the agent. They may be on the old version or did not accept.")); endWatch(); } }, 60000);
+  state.rtc = {type:"request", to:agentId, from:state.user.id, t:now()};
+  persistShared(); render();
+  toast(t("Screen request sent. Ask the agent to tap Share my screen."));
+}
+function sendShareOffer(){
+  var pc = window._sharePC; if(!pc || window._offerSent || !pc.localDescription) return;
+  window._offerSent = true;
+  state.rtc = {type:"offer", to:window._shareAdminId, from:state.user.id, sdp:pc.localDescription.sdp, t:now()};
+  persistShared();
+}
+function shareScreen(){
+  closeModal();
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){ toast(t("Screen share cancelled or not allowed.")); return; }
+  window._shareAdminId = (state.rtc && state.rtc.from) || null;
+  navigator.mediaDevices.getDisplayMedia({video:true, audio:false}).then(function(stream){
+    var pc = new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+    window._sharePC = pc; window._shareStream = stream; window._offerSent = false;
+    stream.getTracks().forEach(function(tr){ pc.addTrack(tr, stream); });
+    stream.getVideoTracks().forEach(function(tr){ tr.addEventListener("ended", function(){ endShare(); }); });
+    pc.onicecandidate = function(e){ if(e.candidate===null) sendShareOffer(); };
+    setTimeout(function(){ sendShareOffer(); }, 5000);
+    pc.onconnectionstatechange = function(){ if(window._sharePC!==pc) return; var st=pc.connectionState; if(st==="failed"||st==="disconnected"||st==="closed"){ endShare(); } };
+    return pc.createOffer().then(function(offer){ return pc.setLocalDescription(offer); });
+  }).then(function(){ sendShareOffer(); }).catch(function(){ toast(t("Screen share cancelled or not allowed.")); });
+}
+function endShare(){
+  var adminId = window._shareAdminId;
+  stopWatchLocal();
+  if(adminId){ state.rtc = {type:"end", to:adminId, from:state.user? state.user.id : null, t:now()}; persistShared(); }
+  render();
+}
+function declineWatch(){
+  var adminId = (state.rtc && state.rtc.from) || null;
+  closeModal();
+  stopWatchLocal();
+  if(adminId){ state.rtc = {type:"declined", to:adminId, from:state.user? state.user.id : null, t:now()}; persistShared(); }
+  render();
+}
+function checkRtc(){
+  if(!state.user || !state.rtc || !state.rtc.t) return;
+  if(state.rtc.t===window._rtcSeen) return;
+  var rtc = state.rtc, me = state.user.id;
+  if(rtc.to===me && rtc.type==="request"){
+    window._rtcSeen = rtc.t;
+    if(state.user.role!=="agent") return;
+    var from = agentById(rtc.from);
+    openModal('<h2>'+esc(from? from.name : "")+' '+t("wants to view your screen")+'</h2><p class="sub">'+t("Tap Share my screen and pick your screen. You can stop sharing any time from the browser bar.")+'</p><div class="btn-row"><button class="primary" onclick="shareScreen()">'+t("Share my screen")+'</button><button onclick="declineWatch()">'+t("Decline")+'</button></div>');
+    return;
+  }
+  if(rtc.to===me && rtc.type==="offer" && window._watchPC && !window._watchAnswered){
+    window._rtcSeen = rtc.t;
+    var pc = window._watchPC;
+    pc.setRemoteDescription({type:"offer", sdp:rtc.sdp}).then(function(){ return pc.createAnswer(); }).then(function(ans){ return pc.setLocalDescription(ans); }).then(function(){ sendWatchAnswer(); }).catch(function(){});
+    return;
+  }
+  if(rtc.to===me && rtc.type==="answer" && window._sharePC){
+    window._rtcSeen = rtc.t;
+    window._sharePC.setRemoteDescription({type:"answer", sdp:rtc.sdp}).catch(function(){});
+    return;
+  }
+  if(rtc.to===me && rtc.type==="declined"){
+    window._rtcSeen = rtc.t;
+    stopWatchLocal();
+    toast(t("Agent declined the screen request."));
+    render();
+    return;
+  }
+  if(rtc.to===me && rtc.type==="end"){
+    window._rtcSeen = rtc.t;
+    stopWatchLocal();
+    closeModal();
+    toast(t("Stream ended."));
+    render();
+    return;
+  }
+}
+/* ---------- Live Monitor (admin only): tracking starts at sign-in ---------- */
+function lastLoginToday(a){
+  var from = todayStart();
+  for(var i=0;i<state.activity.length;i++){
+    var e = state.activity[i];
+    if(e.agent===a.name && e.action==="Signed in" && e.t>=from) return e.t;
+  }
+  return null;
+}
+function lastAgentActivity(a){
+  for(var i=0;i<state.activity.length;i++){
+    var e = state.activity[i];
+    if(e.agent===a.name) return e;
+  }
+  return null;
+}
+function vMonitor(){
+  if(!isAdmin()) return vOverview();
+  var ags = agentsOnly().slice();
+  var info = ags.map(function(a){
+    var loginT = lastLoginToday(a);
+    var sh = activeShift(a); var b = activeBreak(a);
+    var calls = loginT? state.calls.filter(function(c){ return c.agent===a.name && c.start>=loginT; }) : [];
+    var last = lastAgentActivity(a);
+    return {a:a, loginT:loginT, sh:sh, b:b, calls:calls, last:last};
+  });
+  var signedIn = info.filter(function(x){ return !!x.loginT; }).length;
+  var onShift = info.filter(function(x){ return !!x.sh; }).length;
+  var onCall = info.filter(function(x){ return x.a.status==="On Call"; }).length;
+  var onBreak = info.filter(function(x){ return x.b && x.b.status==="active"; }).length;
+  info.sort(function(x,y){ return (y.loginT?1:0)-(x.loginT?1:0); });
+  var cards = info.map(function(x){
+    var a = x.a;
+    if(!x.loginT){
+      return '<div class="floor-card" style="opacity:.55"><div class="row1"><span class="avatar">'+esc(initials(a.name))+'</span><span><span class="nm">'+esc(a.name)+'</span><br><span class="tm">'+esc(a.team)+(a.ext? ' | Ext '+esc(a.ext) : '')+'</span></span></div>'
+        + statusPill(a.status)
+        + '<div class="tm" style="margin-top:.6rem">'+t("Not signed in today")+'</div></div>';
+    }
+    var lastCall = x.calls.length? x.calls[0] : null;
+    var events = state.activity.filter(function(e){ return e.agent===a.name && e.t>=x.loginT; }).slice(0,5).map(function(e){
+      return '<div class="tm">- '+esc(t(e.action))+' <span class="muted">'+fmtTime(e.t)+'</span></div>';
+    }).join("");
+    return '<div class="floor-card"><div class="row1"><span class="avatar">'+esc(initials(a.name))+'</span><span><span class="nm">'+esc(a.name)+'</span><br><span class="tm">'+esc(a.team)+(a.ext? ' | Ext '+esc(a.ext) : '')+'</span></span></div>'
+      + statusPill(a.status)
+      + '<div class="tm" style="margin-top:.6rem">'+t("Signed in at")+' '+fmtTime(x.loginT)+' | '+t("Monitoring for")+' <span class="mono" data-tick-login="'+x.loginT+'">'+dur(now()-x.loginT)+'</span></div>'
+      + '<div class="tm">'+t("In this status for")+' <span class="mono" data-tick-status="'+a.id+'">'+dur(now()-a.statusSince)+'</span></div>'
+      + '<div class="tm">'+presenceHtml(a)+'</div>'
+      + (x.sh? '<div class="big-timer" data-tick-shift="'+a.id+'">'+dur(now()-x.sh.start)+'</div><div class="tm">'+t("Shift started")+' '+fmtTime(x.sh.start)+'</div>' : '<div class="tm" style="margin-top:.3rem">'+t("No active shift")+'</div>')
+      + (x.b && x.b.status==="active"? '<div class="tm">'+t("On")+' '+esc(t(x.b.type))+' '+t("for")+' <span class="mono" data-tick-break="'+x.b.id+'">'+dur(breakElapsed(x.b))+'</span> | <span data-tick-breakleft="'+x.b.id+'"></span></div>' : "")
+      + '<div class="tm" style="margin-top:.5rem">'+t("Calls since login")+': <b>'+x.calls.length+'</b>'+(lastCall? ' | '+esc(lastCall.contact)+' '+fmtTime(lastCall.start) : '')+'</div>'
+      + '<div class="tm">'+t("Last activity")+': '+(x.last? esc(t(x.last.action))+' <span class="muted">'+fmtTime(x.last.t)+'</span>' : t("No activity yet"))+'</div>'
+      + (events? '<div style="margin-top:.5rem;border-top:1px solid var(--line);padding-top:.4rem">'+events+'</div>' : "")
+      + (x.loginT? '<div class="btn-row" style="margin-top:.6rem">'+watchBtnHtml(a)+'</div>' : "")
+      + '</div>';
+  }).join("");
+  var watchPanel = "";
+  if(window._watchStream && window._watchAgent){
+    var wa = agentById(window._watchAgent);
+    watchPanel = '<div class="panel"><h2 style="margin-top:0">'+t("Live screen")+' - '+esc(wa? wa.name : "")+'</h2><video data-watch-video autoplay playsinline muted style="width:100%;border-radius:.6rem;background:#000;max-height:60vh"></video><div class="btn-row" style="margin-top:.6rem"><button class="danger" onclick="endWatch()">'+t("Stop watching")+'</button></div></div>';
+  }
+  return watchPanel + '<div class="cards">'
+    + statCard(signedIn+" / "+ags.length, t("Signed in today"))
+    + statCard(onShift, t("On shift now"))
+    + statCard(onCall, t("On call now"))
+    + statCard(onBreak, t("On break now"))
+    + '</div>'
+    + '<div class="panel"><h2 style="margin-top:0">'+t("Live Monitor - Admin only")+'</h2><p class="muted" style="margin:.2rem 0 0">'+t("Tracking starts the moment an agent signs in. Timers update live; the list refreshes every few seconds.")+'</p></div>'
+    + '<div class="floor">'+cards+'</div>';
+}
 function vFloor(){
   var cards = agentsOnly().map(function(a){
     var sh = activeShift(a); var b = activeBreak(a);
