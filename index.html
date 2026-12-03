@@ -2100,10 +2100,6 @@ function vMyDash(){
       + '<button class="primary" style="padding:.8rem 1.4rem;font-size:1rem" onclick="startMyShift()">START SHIFT</button></div>';
   }
   var breakPanel;
-  var startBtns = state.settings.requireBreakApproval ? "" :
-    '<div class="break-btns">'+BREAK_TYPES.map(function(bt){
-        return '<button '+(sh?"":"disabled")+' onclick="startBreakFor(state.user,\''+esc(bt.name)+'\',false)">'+esc(t(bt.name))+'<br><span class="muted" style="font-size:.75rem">'+t("Start now")+' · '+t("max")+' '+state.settings.breakLimits[bt.name]+t("m")+'</span></button>';
-      }).join("")+'</div>';
   if(b && b.status==="active"){
     breakPanel = '<div class="panel"><h2>'+t("On a break —")+' '+esc(t(b.type))+'</h2>'
       + '<p style="font-size:1.4rem;margin:.2rem 0" class="mono"><span data-tick-break="'+b.id+'">'+dur(breakElapsed(b))+'</span></p>'
@@ -2113,9 +2109,8 @@ function vMyDash(){
     var pending = state.breaks.filter(function(x){return x.agentId===me.id && x.status==="requested";})[0];
     breakPanel = '<div class="panel"><h2>Breaks & prayer time</h2>'
       + (pending? '<div class="alert info"><div>'+t("Your")+' <b>'+esc(t(pending.type))+'</b> '+t("request is waiting for admin approval.")+'</div></div>' : "")
-      + '<p class="muted">'+(state.settings.requireBreakApproval? "Breaks need admin approval first — send a request and your admin will approve it." : "Start a break right away, or send a request for your admin to approve.")+'</p>'
-      + startBtns
-      + '<div class="break-btns" style="margin-top:.6rem">'+BREAK_TYPES.map(function(bt){
+      + '<p class="muted">'+t("Breaks need admin approval first — send a request and your admin will approve it.")+'</p>'
+      + '<div class="break-btns" style="margin-top:.6rem">'+BREAK_TYPES.filter(function(bt){ return bt.name!=="Personal Break" && bt.name!=="Lunch Break"; }).map(function(bt){
           return '<button '+(sh?"":"disabled")+' onclick="requestBreakFor(state.user,\''+esc(bt.name)+'\')">'+t("Request")+' '+esc(t(bt.name))+'<br><span class="muted" style="font-size:.75rem">'+t("Max")+' '+state.settings.breakLimits[bt.name]+t("m")+(state.settings.requireBreakApproval? " · "+t("needs approval") : "")+'</span></button>';
         }).join("")+'</div></div>';
   }
